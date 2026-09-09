@@ -1391,7 +1391,7 @@
       gravdtime = grav*dtime
       ctschinv = 1.0/ctsch
       open(dgunit,file=dgfile,access='append') 
-!$OMP PARALLEL DO PRIVATE(i,hold)          
+!$OMP PARALLEL DO PRIVATE(i,hold,j,ibnd)
 di:   do i=1,ncells
         !Skip dry cells
         if(iwet(i)==0) cycle di
@@ -1404,19 +1404,24 @@ di:   do i=1,ncells
         !Compute water depth based on continuity equation
         hold = h(i)
         if(ntsch==1)then
-          h(i) = h1(i) + dhre - dtime*sum(flux(1:ncface(i),i))/areap(i)   
+          h(i) = h1(i) + dhre - dtime*sum(flux(1:ncface(i),i))/areap(i)
         else
           h(i) = ctschinv*(ctsch1*h1(i) - ctsch2*h2(i) + dhre - dtime*sum(flux(1:ncface(i),i))/areap(i))
         endif
         !Check depth
         if(h(i)<0.0)then
+          !k and msg2 are shared (module/print-once state); serialize access so
+          !threads don't race on the shared message buffer or the "printed
+          !header already" flag, and don't interleave writes to dgunit.  MEB 2026
+!$OMP CRITICAL
           write(msg2,7897), '  Cell: ',mapid(i),', hold=',hold,', h(i)=',h(i),', zb(i)=',zb(i)
           if(k==0)then
-            k = 1  
+            k = 1
             call diag_print_warning('Negative water depth after volume correction',msg2)
           else
             call diag_print_message(msg2)
-          endif  
+          endif
+!$OMP END CRITICAL
           h(i) = hmin
         elseif(h(i)<hmin)then
           h(i) = hmin   
@@ -1431,14 +1436,16 @@ di:   do i=1,ncells
           !h(i) = hmin
         !endif
         elseif(abs(hold/h(i)-1.0)>0.001)then
+!$OMP CRITICAL
           write(msg2,7897), '  Cell: ',mapid(i),', hold=',hold,', h(i)=',h(i),', zb(i)=',zb(i)
           if(k==0)then
-            k = 1  
+            k = 1
             call diag_print_warning('Large volume correction',msg2)
           else
             call diag_print_message(msg2)
           endif
-          h(i) = hold  
+!$OMP END CRITICAL
+          h(i) = hold
         else              
           eta(i) = h(i)+zb(i)
           p(i) = eta(i)*grav
