@@ -98,6 +98,8 @@ d1: do k=1,10
     implicit none
     integer :: nt,nf
 
+    call solv_color_cells   !Multi-color grouping for race-free parallel Gauss-Seidel/SOR sweeps, MEB 2026
+
     if(nsolv<3 .or. nsolv>5) return
     
     nt = 40

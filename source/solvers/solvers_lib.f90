@@ -8,7 +8,8 @@
     use const_def, only: small
     use solv_def 
     use prec_def
-    !Intput/Output
+    
+    !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
@@ -31,7 +32,6 @@
 !$OMP END PARALLEL DO
 !-------
     call ilu_cr(acoef,ap)
-!    call ilu0(ncells)
     call ilutp(ncells,ierr)
 !------
     zzk=0.0
@@ -455,9 +455,11 @@
     use const_def, only: small
     use solv_def 
     use prec_def
+    
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
+    
     !Internal Variables
     integer :: im,ierr,itr,i,ii,j,i1,k,kk,k1
     integer, parameter :: kmax=3       
@@ -472,10 +474,8 @@
     enddo  
 !$OMP END PARALLEL DO    
 
-    !call ilu_cr(acoef,ap)
     call coef2csr(acoef,ap)
     call ilutp(ncells,ierr)
-!    call ilu0(ncells)
     
     do itr=1,nmaxiter
       !--- Initial residual vector --------------------------  
@@ -507,7 +507,6 @@
         vv(ii,i1)=ap(ii)*rhs(ii)-term
       enddo
 !$OMP END PARALLEL DO
-       !call ceaambk(ncells,aa_matrix,ja,ia,rhs,vv(:,i1))
 
       !---Modified Gram-Schmidt ---------------------------------
       do j=1,i
@@ -568,18 +567,6 @@
        call aeapbk(ncells,phi(1:ncells),rhs(1:ncells))
        if (ro.le.eps11) return
 
-!       !---else compute residual vector and continue..
-!       do j=1,i
-!          jj=i1-j+1
-!          rs1(jj-1)=-s(jj-1)*rs1(jj)
-!          rs1(jj)=c(jj-1)*rs1(jj)
-!       enddo
-!       do j=1,i1
-!          t=rs1(j)
-!          if(j==1) t=t-1.0
-!          vv(1,j)=vv(1,j)+t*vv(1,j)
-!       enddo
-
     enddo
 
     return
@@ -611,7 +598,7 @@
 ! References:
 !   Stone, H.L. (1968) Iterative Solution of Implicit Approximations of
 !      Multidimensional Partial Differential Equations,
-!      SIAM Journal of Numerical Analysis, 5(3), 530–538. doi:10.1137/0705044
+!      SIAM Journal of Numerical Analysis, 5(3), 530ï¿½538. doi:10.1137/0705044
 !   Ferziger, J.H., and Peric, M. (2002). Computational Methods for 
 !      Fluid Dynamics, Springer, 3rd Edition, 423 p. ISBN 3-540-42074-6
 !
@@ -628,10 +615,12 @@
     use diag_lib
 #endif   
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),b(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
+    
     !Internal Variables
     integer :: i,niter,nitermin,ncs,ncw
     real(ikind) :: alpha,resmax,ressum,resn,res0,rsm,term1,term2,realncells
@@ -761,36 +750,119 @@
     end subroutine sip5
 
 !********************************************************************************
+    subroutine solv_color_cells
+! Greedy graph-coloring of the computational cells based on face
+! connectivity (cell2cell/ncface): cells sharing a color have no common
+! face-neighbor, so a Gauss-Seidel/SOR sweep can update every cell of
+! one color in parallel without races, as long as colors are swept one
+! at a time (the implicit barrier at each !$OMP END DO is what
+! synchronizes between colors). Ghost/dummy cells (index>ncells) are
+! not colored since they are read-only boundary values, never updated
+! by these sweeps. Run once (mesh is static within a run) from solv_init.
+! written by MEB, 2026 (Claude Sonnet)
+!*********************************************************************************
+    use size_def, only: ncells
+    use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
+    implicit none
+    
+    !Internal Variables
+    integer :: i,k,nck,ic,icol,maxdeg
+    integer, allocatable :: cellcolor(:),coloroffset(:)
+    logical, allocatable :: colorused(:)
+
+    maxdeg = maxval(ncface(1:ncells))  !Greedy coloring never needs more than maxdeg+1 colors
+    allocate(cellcolor(ncells))
+    allocate(colorused(maxdeg+1))
+    cellcolor = 0
+
+    do i=1,ncells
+      colorused = .false.
+      do k=1,ncface(i)
+        nck = cell2cell(k,i)
+        if(nck>=1 .and. nck<=ncells)then
+          if(cellcolor(nck)>0) colorused(cellcolor(nck)) = .true.
+        endif
+      enddo
+      ic = 1
+      do while(colorused(ic))
+        ic = ic+1
+      enddo
+      cellcolor(i) = ic
+    enddo
+    deallocate(colorused)
+
+    ncolors = maxval(cellcolor)
+
+    !Group cells by color in CSR form: color_cells(color_ptr(ic):color_ptr(ic+1)-1)
+    if(allocated(color_ptr))   deallocate(color_ptr)
+    if(allocated(color_cells)) deallocate(color_cells)
+    allocate(color_ptr(ncolors+1))
+    allocate(coloroffset(ncolors))
+    coloroffset = 0
+    do i=1,ncells
+      coloroffset(cellcolor(i)) = coloroffset(cellcolor(i)) + 1
+    enddo
+    color_ptr(1) = 1
+    do icol=1,ncolors
+      color_ptr(icol+1) = color_ptr(icol) + coloroffset(icol)
+    enddo
+
+    allocate(color_cells(ncells))
+    coloroffset = 0   !reuse as a running fill-position counter within each color
+    do i=1,ncells
+      icol = cellcolor(i)
+      color_cells(color_ptr(icol)+coloroffset(icol)) = i
+      coloroffset(icol) = coloroffset(icol) + 1
+    enddo
+
+    deallocate(cellcolor,coloroffset)
+
+    return
+    end subroutine solv_color_cells
+
+!********************************************************************************
     subroutine gauss_seidel(nmaxiter,acoef,ap,su,phi)
 ! Gauss-Seidel solver
 !
 ! Description:
-!   Standard Gauss-Seidel solver with OpenMP parallelization.
-!  
+!   Standard Gauss-Seidel solver, parallelized by multi-color sweeps
+!   (see solv_color_cells) so that no two cells updated concurrently
+!   share a face-neighbor - this avoids the data race of naively
+!   parallelizing a plain 1..ncells sweep, which would let one thread
+!   read a neighbor's phi while another thread is writing it.
+!
 ! written by Weiming Wu, NCCHE, Oct. 2008
 ! modified by Alex Sanchez, USACE-CHL
+! re-parallelized with multi-coloring by MEB, 2026 (Claude Sonnet)
 !*********************************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
+    
     !Internal Variables
-    integer :: i,iter
+    integer :: i,ii,iter,ic
     real(ikind) :: term
 
-!   inner iteration loop
-!$OMP PARALLEL
+!   inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term)
     do iter=1,nmaxiter
-!$OMP DO PRIVATE(i,term)
-       do i=1,ncells
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=(term+su(i))/ap(i)
-       enddo
+        enddo
 !$OMP END DO
+      enddo
     enddo
 !$OMP END PARALLEL
 
@@ -803,34 +875,40 @@
 !
 ! Description:
 !   Standard Gauss-Seidel solver with OpenMP parallelization.
-
 !  written by Weiming Wu, NCCHE, Oct. 2008
 !  modified by Alex Sanchez, USACE-CHL
+!  re-parallelized with multi-coloring by MEB, 2026 (Claude Sonnet)
 !***********************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: relaxsor
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
-    !Internal Variables    
-    integer :: iter,i
-    real(ikind) :: comrelaxsor,term
     
+    !Internal Variables
+    integer :: iter,i,ii,ic
+    real(ikind) :: comrelaxsor,term
+
     comrelaxsor=1.0-relaxsor
-!inner iteration loop
-!$OMP PARALLEL
+!inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term)
     do iter=1,nmaxiter
-!$OMP DO PRIVATE(i,term)
-       do i=1,ncells
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=relaxsor*(term+su(i))/ap(i)+comrelaxsor*phi(i)
-      enddo
+        enddo
 !$OMP END DO
-    enddo    
+      enddo
+    enddo
 !$OMP END PARALLEL
 
     return
@@ -838,50 +916,44 @@
 
 !********************************************************************************
     subroutine solv_gs(nmaxiter,acoef,ap,su,phi)
-! Gauss-Seidel solver 
+! Gauss-Seidel solver
 ! written by Weiming Wu, NCCHE, Oct. 2008
 ! modified by Alex Sanchez, USACE-CHL
+!
+! The previous version parallelized this sweep in blocks of 5
+! consecutive cell indices, chaining updates within each block, to
+! try to dodge OpenMP races - but mesh adjacency (cell2cell) doesn't
+! respect that artificial 5-cell blocking, so cross-block neighbor
+! writes still raced. Replaced with a proper multi-color sweep (see
+! solv_color_cells), which is race-free by construction.  MEB, 2026 (Claude Sonnet)
 !*********************************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
+    
     !Internal Variables
-    integer :: i,ii,iter,m
+    integer :: i,ii,iter,ic
     real(ikind) :: term
 
-!   inner iteration loop
-    m=mod(ncells,5)
-!$OMP PARALLEL
+!   inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term)
     do iter=1,nmaxiter
-!$OMP MASTER        
-       do i=1,m
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=(term+su(i))/ap(i)
-       enddo
-!$OMP END MASTER       
-!$OMP DO PRIVATE(i,ii,term)
-       do i=m+1,ncells,5
-          term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
-          phi(i)=(term+su(i))/ap(i)
-          ii=i+1
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=(term+su(ii))/ap(ii)
-          ii=i+2
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=(term+su(ii))/ap(ii)
-          ii=i+3
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=(term+su(ii))/ap(ii)
-          ii=i+4
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=(term+su(ii))/ap(ii)
-      enddo
+        enddo
 !$OMP END DO
+      enddo
     enddo
 !$OMP END PARALLEL
 
@@ -893,49 +965,37 @@
 ! Gauss-Seidel solver with Successive-Over-Relaxation
 !  written by Weiming Wu, NCCHE, Oct. 2008
 !  modified by Alex Sanchez, USACE-CHL
+!  re-parallelized with multi-coloring by MEB, 2026 (see solv_gs note) (Claude Sonnet)
 !***********************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: relaxsor
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
-    !Internal Variables    
-    integer :: iter,i,ii,m
-    real(ikind) :: comrelaxsor,term
     
+    !Internal Variables
+    integer :: iter,i,ii,ic
+    real(ikind) :: comrelaxsor,term
+
     comrelaxsor=1.0-relaxsor
-    m=mod(ncells,5)
-!inner iteration loop
-!$OMP PARALLEL 
+!inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term)
     do iter=1,nmaxiter
-!$OMP MASTER        
-       do i=1,m
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=relaxsor*(term+su(i))/ap(i)+comrelaxsor*phi(i)
-       enddo
-!$OMP END MASTER
-!$OMP DO PRIVATE(i,ii,term)
-       do i=m+1,ncells,5
-          term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
-          phi(i)=relaxsor*(term+su(i))/ap(i)+comrelaxsor*phi(i)
-          ii=i+1
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=relaxsor*(term+su(ii))/ap(ii)+comrelaxsor*phi(ii)
-          ii=i+2
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=relaxsor*(term+su(ii))/ap(ii)+comrelaxsor*phi(ii)
-          ii=i+3
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=relaxsor*(term+su(ii))/ap(ii)+comrelaxsor*phi(ii)
-          ii=i+4
-          term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii))) !Must be separate from line below
-          phi(ii)=relaxsor*(term+su(ii))/ap(ii)+comrelaxsor*phi(ii)
-      enddo
+        enddo
 !$OMP END DO
+      enddo
     enddo
 !$OMP END PARALLEL
 
@@ -946,75 +1006,100 @@
     subroutine solv_sgs(nmaxiter,acoef,ap,su,phi)
 ! Symmetric Gauss-Seidel solver
 ! written by Alex Sanchez, USACE-CHL
+!
+! Parallelized by multi-color sweeps (see solv_color_cells); the
+! "symmetric" forward/backward character is preserved by sweeping
+! colors 1->ncolors on the forward pass and ncolors->1 on the
+! backward pass (cell order within a color doesn't matter, since
+! same-color cells are mutually independent by construction).  MEB, 2026 (Claude Sonnet)
 !***********************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
-    !Internal Variables
-    integer :: iter,i
-    real(ikind) :: term
     
-!inner iteration loop
-!$OMP PARALLEL
+    !Internal Variables
+    integer :: iter,i,ii,ic
+    real(ikind) :: term
+
+!inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term)
     do iter=1,nmaxiter/2
-!$OMP DO PRIVATE(i,term)
-       do i=1,ncells
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=(term+su(i))/ap(i)
-       enddo
+        enddo
 !$OMP END DO
-!$OMP DO PRIVATE(i,term)
-       do i=ncells,1,-1
+      enddo
+      do ic=ncolors,1,-1
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=(term+su(i))/ap(i)
-       enddo
+        enddo
 !$OMP END DO
+      enddo
     enddo
 !$OMP END PARALLEL
 
     return
-    end subroutine solv_sgs 
+    end subroutine solv_sgs
     
 !***********************************************************************
     subroutine solv_ssor(nmaxiter,relaxsor,acoef,ap,su,phi)
 ! Symmetric Gauss-Seidel solver with Successive-Over-Relaxation
 ! written by Alex Sanchez, USACE-CHL
+! re-parallelized with multi-coloring by MEB, 2026 (see solv_sgs note) (Claude Sonnet)
 !***********************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: relaxsor
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
+    
     !Internal Variables
-    integer :: iter,i
+    integer :: iter,i,ii,ic
     real(ikind) :: comrelaxsor,term
-    
+
     comrelaxsor=1.0-relaxsor
-    
-!inner iteration loop
-!$OMP PARALLEL
+
+!inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term)
     do iter=1,nmaxiter/2
-!$OMP DO PRIVATE(i,term)
-       do i=1,ncells
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=relaxsor*(term+su(i))/ap(i)+comrelaxsor*phi(i)
+        enddo
+!$OMP END DO
       enddo
-!$OMP END DO
-!$OMP DO PRIVATE(i,term)
-       do i=ncells,1,-1
+      do ic=ncolors,1,-1
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=relaxsor*(term+su(i))/ap(i)+comrelaxsor*phi(i)
-       enddo
+        enddo
 !$OMP END DO
+      enddo
     enddo
 !$OMP END PARALLEL
 
@@ -1023,40 +1108,57 @@
     
 !***********************************************************************
     subroutine solv_ssorac(nmaxiter,acoef,ap,su,phi)
-! Symmetric Gauss-Seidel solver with Successive-Over-Relaxation 
+! Symmetric Gauss-Seidel solver with Successive-Over-Relaxation
 ! and Acceleration
 ! written by Alex Sanchez, USACE-CHL
+! re-parallelized with multi-coloring by MEB, 2026 (see solv_sgs note). (Claude Sonnet)
+! relaxsor2/comrelaxsor are now PRIVATE (each thread recomputes the same
+! iter-dependent value from its own private iter, which stays in lockstep
+! across threads via the barrier at every !$OMP END DO) instead of being
+! explicitly SHARED - the previous SHARED clause didn't actually make
+! this safe, since the outer "do iter=..." loop was a plain sequential
+! loop (not a worksharing construct) with iter itself left SHARED by
+! default, so every thread was racing on the same iter counter.
 !***********************************************************************
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
+    use solv_def, only: ncolors,color_ptr,color_cells
     use comvarbl,only: relaxsor
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
-    !Internal Variables
-    integer :: iter,i
-    real(ikind) :: comrelaxsor,term,relaxsor2
     
-!inner iteration loop
-!$OMP PARALLEL SHARED(ncface,acoef,ap,su,phi,relaxsor2,comrelaxsor)
-    do iter=1,nmaxiter/2        
+    !Internal Variables
+    integer :: iter,i,ii,ic
+    real(ikind) :: comrelaxsor,term,relaxsor2
+
+!inner iteration loop, swept color-by-color to stay race-free
+!$OMP PARALLEL PRIVATE(iter,ic,ii,i,term,relaxsor2,comrelaxsor)
+    do iter=1,nmaxiter/2
        relaxsor2 = 1.0 + 0.8*tanh(0.3*real(iter-1,kind=ikind))
        comrelaxsor = 1.0 - relaxsor2
-!$OMP DO PRIVATE(i,term)
-       do i=1,ncells
+      do ic=1,ncolors
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=relaxsor2*(term+su(i))/ap(i)+comrelaxsor*phi(i)
-      enddo
+        enddo
 !$OMP END DO
-!$OMP DO PRIVATE(i,term)
-       do i=ncells,1,-1
+      enddo
+      do ic=ncolors,1,-1
+!$OMP DO
+        do ii=color_ptr(ic),color_ptr(ic+1)-1
+          i=color_cells(ii)
           term=sum(acoef(1:ncface(i),i)*phi(cell2cell(1:ncface(i),i))) !Must be separate from line below
           phi(i)=relaxsor2*(term+su(i))/ap(i)+comrelaxsor*phi(i)
-      enddo
+        enddo
 !$OMP END DO
+      enddo
     enddo
 !$OMP END PARALLEL
     return
@@ -1684,4 +1786,3 @@
 
     return
     end subroutine ceaambk
-    
