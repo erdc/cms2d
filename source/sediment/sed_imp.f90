@@ -438,7 +438,7 @@
 ! modified by Alex Sanchez, USACE-CHL, Oct 2010
 !****************************************************************************
 #include "CMS_cpp.h"
-    use size_def, only: ncells
+    use size_def, only: ncells,ncellsD
     use geo_def,  only: areap,zb,ncface,cell2cell,dsxy
     use flow_def, only: iwet,su,h1,sp,h,h2,visk,hk,acoef,flux
     use sed_def,  only: ctk1,btk1,btk,ctk2,btk2,hardzb,dzbmax,ctk,rhosed,solid,pbk,alphat,wsfall
@@ -549,8 +549,7 @@
       if(iwet(i)==1)then
         do k=1,ncface(i)
           nck=cell2cell(k,i)
-           if(iwet(nck)==0)then    !Side is dry                 
-            Ctk(nck,ks)=Ctk(i,ks)
+           if(iwet(nck)==0)then    !Side is dry
             acoef(k,i)=0.0
           endif
         enddo
@@ -576,6 +575,33 @@
         su(i)=0.0
         sp(i)=0.0
       endif         
+    enddo
+!$OMP END PARALLEL DO
+
+!--- Ghost-fill dry cells with a neighboring wet cell's concentration ------
+!    Separated from the wetting/drying loop above to stay race-free: the
+!    original version had each wet cell scatter-write Ctk(nck,ks)=Ctk(i,ks)
+!    into every dry neighbor nck it found - a dry cell bordering more than
+!    one wet cell (common along a wetting/drying front) could get written
+!    by multiple threads concurrently (lost-update race). Gathering from
+!    the dry cell's own index instead (taking its first wet neighbor, by
+!    face order) removes the race and covers both interior and ghost/
+!    boundary dry cells exactly as the original scatter did. Note: for a
+!    dry cell with multiple wet neighbors this picks a different (but
+!    equally arbitrary) neighbor than the original's scheduling-dependent
+!    "last one processed" - the original tie-break wasn't a deliberate
+!    physical choice, so this trades it for a deterministic one.  MEB 2026
+!$OMP PARALLEL DO PRIVATE(i,k,nck)
+    do i=1,ncellsD
+      if(iwet(i)==0)then
+        do k=1,ncface(i)
+          nck=cell2cell(k,i)
+          if(iwet(nck)==1)then
+            Ctk(i,ks)=Ctk(nck,ks)
+            exit
+          endif
+        enddo
+      endif
     enddo
 !$OMP END PARALLEL DO
 

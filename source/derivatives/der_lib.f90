@@ -1148,8 +1148,13 @@ contains
           enddo !k
           do k=1,go%ngy(i)
             nck = go%igy(k,i)
-            duy(i) = duy(i) + go%wgyx(k,i)*duxm(nck) + go%wgyy(i,k)*duy(nck)
-            dvy(i) = dvy(i) + go%wgyx(k,i)*dvxm(nck) + go%wgyy(i,k)*dvy(nck)
+            !Was reading the live duy/dvy(nck) - another iteration's
+            !in-progress output - instead of the pre-saved snapshot used
+            !everywhere else here; also wgyy(i,k) was transposed vs. the
+            !(k,i) order used by every other weight-array access in this
+            !file. Both fixed to match the x-direction block above.  MEB 2026
+            duy(i) = duy(i) + go%wgyx(k,i)*duxm(nck) + go%wgyy(k,i)*duym(nck)
+            dvy(i) = dvy(i) + go%wgyx(k,i)*dvxm(nck) + go%wgyy(k,i)*dvym(nck)
           enddo !k
         enddo !i
 !$OMP END DO
@@ -1842,7 +1847,7 @@ contains
 ! Reference:
 !   Hubbard, M.E. 1999. Multidimensional slope limiters for 
 !     MUSCL-Type Finite Volume Schemes on Unstructured Grids.
-!     Journal of Computational Physics, 155, 54–74. 
+!     Journal of Computational Physics, 155, 54ï¿½74. 
 !
 ! written by Alex Sanchez, USACE-CHL
 !************************************************************
@@ -1966,7 +1971,7 @@ contains
 ! Reference:
 !   Hubbard, M.E. 1999. Multidimensional slope limiters for 
 !     MUSCL-Type Finite Volume Schemes on Unstructured Grids.
-!     Journal of Computational Physics, 155, 54–74. 
+!     Journal of Computational Physics, 155, 54ï¿½74. 
 !
 ! written by Alex Sanchez, USACE-CHL
 !************************************************************

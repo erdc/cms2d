@@ -164,38 +164,52 @@
     call bndcopy2ghost(vis)
     
 !--- Boundaries Near Dry Cells --------------
+!   Both branches below write vis(nck) for a dry/ghost neighbor nck of wet
+!   cell i - since this loop covers ALL faces of every wet cell (not a
+!   partitioned/owned-face list), a dry or ghost cell bordering more than
+!   one wet cell can get written by multiple threads concurrently. The
+!   Cartesian branch also reads OTHER cells' vis() (same-direction
+!   neighbors, which may themselves be mid-update by another thread) before
+!   writing, so the whole read-compute-write sequence is wrapped in a
+!   CRITICAL section rather than just the final write, to avoid a read/write
+!   race on top of the write/write one. This only serializes the wet-cells-
+!   adjacent-to-dry/ghost-cells subset, not the full domain.  MEB 2026
     if(ncellpoly==0)then !Cartesian mesh
-!$OMP DO PRIVATE(i,k,kk,kkdf,nck,cidrym,vissum)    
+!$OMP DO PRIVATE(i,k,kk,kkdf,nck,cidrym,vissum)
       do i=1,ncells
         if(iwet(i)==1)then
           do k=1,ncface(i)
             nck=cell2cell(k,i)
             if(iwet(nck)==0 .or. nck>ncells)then
-              kkdf=kkface(idirface(k,i))       
-              cidrym=0.0; vissum=0.0; 
+!$OMP CRITICAL
+              kkdf=kkface(idirface(k,i))
+              cidrym=0.0; vissum=0.0;
               do kk=1,ncface(i)
-                if(idirface(kk,i)==kkdf)then   
+                if(idirface(kk,i)==kkdf)then
                   cidrym=cidrym+1.0
                   vissum=vissum+vis(cell2cell(kk,i))-cviscon
                 endif
               enddo
-              vis(i)=cviscon+vissum/(cidrym+small)  
-              vis(nck)=vis(i)                
+              vis(i)=cviscon+vissum/(cidrym+small)
+              vis(nck)=vis(i)
+!$OMP END CRITICAL
             endif
-          enddo        
+          enddo
         endif
       enddo
 !$OMP END DO
     else !Polyhedral mesh
-!$OMP DO PRIVATE(i,k,nck)    
+!$OMP DO PRIVATE(i,k,nck)
       do i=1,ncells
         if(iwet(i)==1)then
           do k=1,ncface(i)
             nck=cell2cell(k,i)
             if(iwet(nck)==0 .or. nck>ncells)then
-              vis(nck)=vis(i)                
+!$OMP CRITICAL
+              vis(nck)=vis(i)
+!$OMP END CRITICAL
             endif
-          enddo        
+          enddo
         endif
       enddo
 !$OMP END DO

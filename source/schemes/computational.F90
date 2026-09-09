@@ -613,7 +613,7 @@
     enddo
 !$OMP END DO
 !--- Telescoping Grids --------------------------------------
-!$OMP DO PRIVATE(i,ii,k,nck,jcn,phinorm,phid,phic,dndphin)
+!$OMP DO PRIVATE(i,ii,j,k,nck,jcn,phinorm,phid,phic,dndphin)
     do ii=1,ncellsimple !Regular/simple cells
       i=idcellsimple(ii)
       if(iwet(i)==0) cycle
