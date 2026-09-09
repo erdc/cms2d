@@ -95,3 +95,5 @@ external_libraries/SPCS83/x64/Release/
 external_libraries/UTM2GEO/x64/Release/
 
 Intel_vs2026/build_devenv.log
+
+*.log
