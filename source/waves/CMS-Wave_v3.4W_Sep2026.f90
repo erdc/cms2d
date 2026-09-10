@@ -1470,15 +1470,13 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       cgp=0.0
       wdd=0.0
       fsp=0.0
-      if(irs>=1) then       !Radiation stress arrays only allocated when irs>=1, MEB
-        sxx=0.0
-        syy=0.0
-        sxy=0.0
-        sxxx=0.0
-        sxyx=0.0
-        sxyy=0.0
-        syyy=0.0
-      endif
+      sxx=0.0
+      syy=0.0
+      sxy=0.0
+      sxxx=0.0
+      sxyx=0.0
+      sxyy=0.0
+      syyy=0.0
       amud=0.0
       diss=0.0
       dsfd=0.0
@@ -1513,10 +1511,8 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         ta13=0.0
         dw13=0.0
         da13=0.0
-        if(irs>=1) then      !Radiation stress arrays only allocated when irs>=1, MEB
-          wxrs=0.0
-          wyrs=0.0
-        endif
+        wxrs=0.0
+        wyrs=0.0
       end if
 
       write(*,*) ' '
@@ -10024,12 +10020,15 @@ END SUBROUTINE RUNNING_TIME_inline
     allocate( dvarxx(ipmx),dvaryy(jpmx) )
     allocate( depin(ipmx,jpmx),etain(ipmx,jpmx) )
     allocate( uin(ipmx,jpmx),vin(ipmx,jpmx) )
-    if(irs>=1) then         !Radiation stress arrays only needed when radiation stress output is enabled, MEB
-      allocate( sxx(ipmx,jpmx),sxy(ipmx,jpmx),syy(ipmx,jpmx) )
-      allocate( wxrs(ipmx,jpmx),wyrs(ipmx,jpmx) )
-      allocate( sxxx(ipmx,jpmx),sxyx(ipmx,jpmx) )
-      allocate( sxyy(ipmx,jpmx),syyy(ipmx,jpmx) )
-    endif
+    !Reverted to unconditional allocation, MEB 2026: irs can still be forced up to 1 or 2
+    !well after this point (e.g. noptset==3 steering mode, or ijstruc2>=1 - neither of which
+    !is known yet here), so gating this allocation on irs's value at this point caused an
+    !access violation in sxycalc_inline for steering runs. Not worth the crash risk for the
+    !modest memory savings.
+    allocate( sxx(ipmx,jpmx),sxy(ipmx,jpmx),syy(ipmx,jpmx) )
+    allocate( wxrs(ipmx,jpmx),wyrs(ipmx,jpmx) )
+    allocate( sxxx(ipmx,jpmx),sxyx(ipmx,jpmx) )
+    allocate( sxyy(ipmx,jpmx),syyy(ipmx,jpmx) )
     allocate( d1(ipmx,jpmx),cgp(ipmx,jpmx) )
     allocate( disx(ipmx),disy(jpmx) )
     allocate( sw13(igpx,jgpx),sa13(igpx,jgpx) )

@@ -1,4 +1,20 @@
-== Version 5.4.8.0 (09/09/2026) ==
+== Version 5.4.9 (09/10/2026) ==
+* Fixed remaining OpenMP data races found during a full-codebase audit (sediment, explicit, flow, derivatives, schemes routines).
+** Replaced unsafe parallel Gauss-Seidel/SOR sweeps with a multi-color scheme to remove a data race while preserving parallelism.
+** Restructured several routines (bed change, avalanche, sediment wetting/drying, eddy viscosity) to compute-then-gather or use atomic/critical updates instead of racing scatter-writes.
+** Fixed a gradient-reconstruction bug reading a live, concurrently-updated array instead of its saved snapshot.
+** Added several missing PRIVATE loop variables that were left shared by default.
+* Made the GMRES solver's restart (Krylov subspace) dimension user-configurable via new 'GMRES_RESTART' card (and aliases) instead of a hardcoded value.
+** Re-enabled a disabled REDUCTION clause that was forcing part of each GMRES restart to run single-threaded.
+** Added temporary benchmarking instrumentation (gmres_perf.log) to help tune thread count/restart dimension for large models.
+* Investigated and reverted a memory optimization for wave radiation-stress arrays that could cause an access violation in steering mode; kept the conditional allocations that were verified safe.
+* Fixed a crash (floating invalid exception) traced to a water level boundary condition time series containing trailing NaN values; now automatically trimmed with a diagnostic warning instead of crashing.
+* Added missing bounds guards before several time-series interpolation calls (plagr_fit) for boundary condition types that could otherwise read empty/invalid data.
+* Added dataset-length mismatch detection when reading water level/flux time series from XMDF (.h5) boundary files.
+* Fixed case-sensitive file extension checks when reading boundary condition time series (e.g. ".XYS" not recognized as ".xys").
+* Fixed a systemic bug in the isnankind/isnansingle/isnandouble NaN-check functions: the classic "a/=a" test is not safe under this project's floating-point exception trapping and could itself crash when checking a NaN value; replaced with the standard ieee_is_nan intrinsic.
+
+== Version 5.4.8 (09/09/2026) ==
 * Integrated changes from Wu (Clarkson BAA)
 ** Implement sediment influx (Cohesive/Non-cohesive mixtures) on river boundary
 ** A few OpenMP directive improvements

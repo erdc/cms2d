@@ -453,41 +453,55 @@
     use size_def, only: ncells,ncellsD,nmaxfaces
     use geo_def, only: cell2cell,ncface
     use const_def, only: small
-    use solv_def 
+    use comvarbl, only: gmreskmax, nthr  !GMRES restart dimension and thread count, card-configurable, MEB 2026
+    use time_lib, only: time_clock
+    use solv_def
     use prec_def
-    
+
     integer,intent(in) :: nmaxiter
     real(ikind),intent(in) :: acoef(nmaxfaces,ncellsD),ap(ncells),su(ncellsD)
     real(ikind),intent(inout) :: phi(ncellsD)
-    
+
     !Internal Variables
     integer :: im,ierr,itr,i,ii,j,i1,k,kk,k1
-    integer, parameter :: kmax=3       
-    real(ikind) :: vv(ncells,kmax+1),rhs(ncellsD),hh(kmax+1,kmax),c(kmax),s(kmax)
-    real(ikind) :: eps1,t,rs1(kmax+1),term,eps11,gam,ro,adak,adbk
-        
-    im=kmax
+    !GMRES restart dimension now comes from gmreskmax (default 5, set in flow_default and
+    !overridable via the GMRES_RESTART card - was a hardcoded parameter=3, which forced many
+    !more restart cycles than a standard GMRES(20-30), each restart paying the same fixed
+    !per-call overhead, e.g. the ILU factorization/apply that dominates wall time at high
+    !thread counts). vv/rhs are allocatable rather than automatic (stack) arrays since their
+    !size now depends on a user-configurable value and could otherwise overflow the project's
+    !stack reservation for large grids/kmax combinations.  MEB 2026
+    real(ikind), allocatable :: vv(:,:),rhs(:)
+    real(ikind) :: hh(gmreskmax+1,gmreskmax),c(gmreskmax),s(gmreskmax)
+    real(ikind) :: eps1,t,rs1(gmreskmax+1),term,eps11,gam,ro,adak,adbk
+    real(8) :: tstart_gmres  !For gmres_log_perf below - benchmarking instrumentation for the
+                              !thread-count/GMRES_RESTART scaling sweep, remove once done.  MEB 2026
+
+    allocate(vv(ncells,gmreskmax+1),rhs(ncellsD))
+    tstart_gmres = time_clock()
+
+    im=gmreskmax
     eps1=0.001
 !$OMP PARALLEL DO PRIVATE(ii)
     do ii=1,ncellsD
       rhs(ii)=0.0
-    enddo  
-!$OMP END PARALLEL DO    
+    enddo
+!$OMP END PARALLEL DO
 
     call coef2csr(acoef,ap)
     call ilutp(ncells,ierr)
-    
+
     do itr=1,nmaxiter
-      !--- Initial residual vector --------------------------  
+      !--- Initial residual vector --------------------------
       ro=0.0
-!!$OMP PARALLEL DO PRIVATE(ii,term) REDUCTION(+:ro)   
+!$OMP PARALLEL DO PRIVATE(ii,term) REDUCTION(+:ro)
       do ii=1,ncells
         term=sum(acoef(1:ncface(ii),ii)*phi(cell2cell(1:ncface(ii),ii)))
         vv(ii,1)=term+su(ii)-ap(ii)*phi(ii)
         ro=ro+vv(ii,1)*vv(ii,1)
-      enddo 
-!!$OMP END PARALLEL DO 
-      ro=sqrt(ro+small)     
+      enddo
+!$OMP END PARALLEL DO
+      ro=sqrt(ro+small)
        
       if(itr.eq.1) eps11=eps1*ro
       t=1.0/(ro+small)
@@ -565,11 +579,45 @@
        !---call preconditioner.
        call lusol(ncells,rhs(1:ncells),rhs(1:ncells))
        call aeapbk(ncells,phi(1:ncells),rhs(1:ncells))
-       if (ro.le.eps11) return
+       if (ro.le.eps11) then
+         call gmres_log_perf(itr,ro)
+         deallocate(vv,rhs)
+         return
+       endif
 
     enddo
 
+    call gmres_log_perf(nmaxiter,ro)  !Loop exited without meeting eps11 - ro is the last computed residual
+    deallocate(vv,rhs)
     return
+
+    contains
+
+      subroutine gmres_log_perf(nrestarts,residual)
+! Appends one row (grid size, thread count, restart dimension, restarts
+! used, wall time, final residual) to a CSV log for the thread-count/
+! GMRES_RESTART scaling sweep. Host-associated with pgmres, so ncells,
+! nthr, gmreskmax, and tstart_gmres are all visible here without being
+! passed explicitly. Benchmarking-only - remove once the sweep is done.
+! MEB 2026
+      implicit none
+      integer,intent(in) :: nrestarts
+      real(ikind),intent(in) :: residual
+      integer :: iunit
+      logical :: fexist
+      real(8) :: wallsec
+
+      wallsec = time_clock() - tstart_gmres
+      inquire(file='gmres_perf.log',exist=fexist)
+      open(newunit=iunit,file='gmres_perf.log',status='unknown',position='append')
+      if(.not.fexist) write(iunit,'(A)') 'ncells,nthreads,gmreskmax,restarts,wall_sec,final_residual'
+      write(iunit,'(I0,",",I0,",",I0,",",I0,",",ES14.6,",",ES14.6)') &
+        ncells,nthr,gmreskmax,nrestarts,wallsec,residual
+      close(iunit)
+
+      return
+      end subroutine gmres_log_perf
+
     end subroutine pgmres
 
 !*****************************************************************************

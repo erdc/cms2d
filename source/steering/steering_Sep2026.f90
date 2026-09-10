@@ -1690,7 +1690,7 @@
 
 !***********************************************************************
     subroutine tidevalue(tswave2,tide2)
-!   evaluation of Tide at boundaris for steering 
+!   evaluation of Tide at boundaries for steering 
 !   Made by Weiming Wu, NCCHE, April 2009
 !   Later updated by Alex Sanchez
 !***********************************************************************
@@ -1725,9 +1725,9 @@
 
 !--- Single Water Level BC ---------------------------------------------------------        
     do iwse=1,nHstr  !for each cell string
-      if(H_STR(iwse)%ntimes>0)then !Time series  
-        inc = H_str(iwse)%inc  
-        call plagr_fit(H_str(iwse)%ntimes,H_str(iwse)%times,timehrswave,nb,lb,H_str(iwse)%nti,np,inc)  
+      if(H_STR(iwse)%ntimes>0)then !Time series
+        inc = H_str(iwse)%inc
+        call plagr_fit(H_str(iwse)%ntimes,H_str(iwse)%times,timehrswave,nb,lb,H_str(iwse)%nti,np,inc)
         tideiwse = sum(lb(1:np+1)*H_str(iwse)%wsecurv(H_str(iwse)%inc:H_str(iwse)%inc+np))
       else
         tideiwse = H_str(iwse)%wseconst  
@@ -1740,22 +1740,26 @@
 
 !--- Multiple Water Level BC ------------------------------------------------------
     do iwse=1,nMHstr  !for each cell string
-      inc = MH_str(iwse)%inc !To protect MH_str(iwse)%inc from changing below
-      call plagr_fit(MH_str(iwse)%ntimes,MH_str(iwse)%times,timehrswave,nb,lb,MH_str(iwse)%nti,np,inc)
-      j = MH_str(iwse)%ncells/2 !Use center cell as approximate value
-      tideiwse = sum(lb(1:np+1)*MH_str(iwse)%wsedata(inc:inc+np,j))
-      tide2 = tide2 + ramp*tideiwse + (1.0-ramp)*MH_str(iwse)%wsebnd0(j)
-      ibnd = ibnd + 1
-    enddo ! end of each cell string    
-    
+      if(MH_str(iwse)%ntimes>0)then !Time series - guard added to match the Single Water Level BC loop above; MEB 2026
+        inc = MH_str(iwse)%inc !To protect MH_str(iwse)%inc from changing below
+        call plagr_fit(MH_str(iwse)%ntimes,MH_str(iwse)%times,timehrswave,nb,lb,MH_str(iwse)%nti,np,inc)
+        j = MH_str(iwse)%ncells/2 !Use center cell as approximate value
+        tideiwse = sum(lb(1:np+1)*MH_str(iwse)%wsedata(inc:inc+np,j))
+        tide2 = tide2 + ramp*tideiwse + (1.0-ramp)*MH_str(iwse)%wsebnd0(j)
+        ibnd = ibnd + 1
+      endif
+    enddo ! end of each cell string
+
 !--- Multiple Water Level and Velocity BC -----------------------------------------------
     do iwse=1,nMHVstr  !for each cell string
-      inc = MHV_str(iwse)%incwse !To protect MHV_str(iwse)%incwse from changing below
-      call plagr_fit(MHV_str(iwse)%ntimeswse,MHV_str(iwse)%timeswse,timehrswave,nb,lb,MHV_str(iwse)%ntiwse,np,inc)
-      j = MHV_str(iwse)%ncells/2 !Use center cell as approximate value
-      tideiwse = sum(lb(1:np+1)*MHV_str(iwse)%wsedata(inc:inc+np,j))  
-      tide2 = tide2 + ramp*tideiwse + (1.0-ramp)*MHV_str(iwse)%wsebnd0(j)
-      ibnd = ibnd + 1
+      if(MHV_str(iwse)%ntimeswse>0)then !Time series - guard added to match the Single Water Level BC loop above; MEB 2026
+        inc = MHV_str(iwse)%incwse !To protect MHV_str(iwse)%incwse from changing below
+        call plagr_fit(MHV_str(iwse)%ntimeswse,MHV_str(iwse)%timeswse,timehrswave,nb,lb,MHV_str(iwse)%ntiwse,np,inc)
+        j = MHV_str(iwse)%ncells/2 !Use center cell as approximate value
+        tideiwse = sum(lb(1:np+1)*MHV_str(iwse)%wsedata(inc:inc+np,j))
+        tide2 = tide2 + ramp*tideiwse + (1.0-ramp)*MHV_str(iwse)%wsebnd0(j)
+        ibnd = ibnd + 1
+      endif
     enddo ! end of each cell string
 
 !*********** TEMPORARY *******************************    
