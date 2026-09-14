@@ -459,7 +459,7 @@ contains
 di: do i=1,ni
 dj:   do j=1,nj
         ij = j + (i-1)*nj
-        if(mod(ij,50000)==0)then
+        if(mod(ij,10000)==0)then  !was 50000, updating to 10000 to be consistent on fl2wv and wv2fl.
           write(*,'(A,F6.2)') '    Percent complete: ',float(ij)*100/float(ni*nj)
         endif
         
