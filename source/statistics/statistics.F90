@@ -457,6 +457,70 @@
       end subroutine stat_print_group 
     end subroutine stat_print
     
+!***********************************************************
+    subroutine stat_check_times()
+! Stops the run with an error if any active statistics group has an ending
+! time later than the end of the simulation. In that case the statistics
+! period never completes, so the final statistics would never be written.
+! All offending groups are listed before stopping.
+! Must be called after the final simulation end time (stimet) is known,
+! which includes any extension of the duration for a hot start.
+!***********************************************************
+    use prec_def
+    use stat_def
+    use comvarbl, only: stimet
+    use diag_lib, only: diag_print_error
+    implicit none
+    integer :: nbad
+    character(len=150) :: badmsg(4)
+    character(len=100) :: advice
+
+    nbad = 0
+    if(flowstats) call stat_check_group('Hydro',    tflowstat)
+    if(sedstats)  call stat_check_group('Sediment', tsedstat)
+    if(salstats)  call stat_check_group('Salinity', tsalstat)
+    if(wavestats) call stat_check_group('Wave',     twavstat)
+
+    if(nbad==0) return
+
+    advice = '  Set each statistics ending time to be no later than the simulation end time.'
+    select case(nbad)
+    case(1)
+      call diag_print_error('Statistics ending time is later than the simulation end time.',&
+        trim(badmsg(1)),trim(advice))
+    case(2)
+      call diag_print_error('Statistics ending time is later than the simulation end time.',&
+        trim(badmsg(1)),trim(badmsg(2)),trim(advice))
+    case(3)
+      call diag_print_error('Statistics ending time is later than the simulation end time.',&
+        trim(badmsg(1)),trim(badmsg(2)),trim(badmsg(3)),trim(advice))
+    case default
+      call diag_print_error('Statistics ending time is later than the simulation end time.',&
+        trim(badmsg(1)),trim(badmsg(2)),trim(badmsg(3)),trim(badmsg(4)),trim(advice))
+    end select
+
+    return
+    contains
+!---------------------------------------------------------------------
+      subroutine stat_check_group(groupname,tgroupstat)
+!---------------------------------------------------------------------
+      implicit none
+      character(len=*) :: groupname
+      real(ikind)      :: tgroupstat(3)
+      character(len=20) :: sstat,ssim
+
+      if(tgroupstat(2) > stimet + 1.0e-4)then
+        write(sstat,'(F0.2)') tgroupstat(2)/3600.0
+        write(ssim, '(F0.2)') stimet/3600.0
+        nbad = nbad + 1
+        badmsg(nbad) = '  '//trim(groupname)//' statistics end at '//trim(sstat)//&
+                       ' hrs, but the simulation ends at '//trim(ssim)//' hrs.'
+      endif
+
+      return
+      end subroutine stat_check_group
+    end subroutine stat_check_times
+
 !***************************************************************************
     subroutine stat_update()
 !***************************************************************************    

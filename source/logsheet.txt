@@ -14,6 +14,7 @@
 * (5.4.8.1) Statistics: WSE_Avg, Current_Residual, Flow_Curvature and the average normalized residuals are now averaged over the steps in which the cell is wet instead of all steps.
 * (5.4.8.1) Statistics: Froude_Max_X/Y and the dudx_Max, dudy_Max, dvdx_Max and dvdy_Max datasets now use magnitudes so flow in the negative direction is included.
 * (5.4.8.1) Statistics: Sediment and wave statistics are now finalized for cells that are dry at the end of the statistics period. Mean wave height and period are averaged over the wet steps in each cell.
+* (5.4.8.1) Statistics: Added a check that stops the run with an error when a statistics group ending time is later than the simulation end time, since the final statistics would never be written.
 
 == Version 5.4.7.3 (09/09/2026) ==
 * Change fractional dataset names from "Datasets/Fraction_01 (1)" to "Datasets/Fraction_S1_L1" for updates in SMS for sediment mapping for readability in the input files.
