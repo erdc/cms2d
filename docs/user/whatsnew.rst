@@ -19,6 +19,10 @@ Changes
 * Improve diagnostic output for in_xmdf_lib calls.
 * Fix for floating overflow in LundCirp sediment transport code for currents.
 * (5.4.8.1) Bug fix for Hardbottom checks when Rubble Mound cells specified and fix garbled output in status.
+* (5.4.8.1) Statistics: Fixed WSE_Min and WSE_Max initialization (minimum started at zero and maximum could not be negative) and the WSE_Min_Time array index. Cells that are never wet are now written as zero.
+* (5.4.8.1) Statistics: WSE_Avg, Current_Residual, Flow_Curvature and the average normalized residuals are now averaged over the steps in which the cell is wet instead of all steps.
+* (5.4.8.1) Statistics: Froude_Max_X/Y and the dudx_Max, dudy_Max, dvdx_Max and dvdy_Max datasets now use magnitudes so flow in the negative direction is included.
+* (5.4.8.1) Statistics: Sediment and wave statistics are now finalized for cells that are dry at the end of the statistics period. Mean wave height and period are averaged over the wet steps in each cell.
 
 v5.4.7.3 (09 September 2026)
 -------------------------

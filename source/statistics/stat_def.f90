@@ -87,6 +87,7 @@ module stat_def
     real(ikind), allocatable :: whgtmeany(:) !Mean significant wave height x-component [m]
     real(ikind), allocatable :: wpermean(:)  !Mean wave period [s]
     real(ikind), allocatable :: ursellmax(:) !Maximum Ursell number Ur = H*L^2/h^3 < 100 for linear waves
-    real(ikind), allocatable :: wdissmax(:)   !Maximum wave dissipation 
+    real(ikind), allocatable :: wdissmax(:)   !Maximum wave dissipation
+    real(ikind), allocatable :: nwavewet(:)   !Number of wet steps in the current wave statistics period (per cell)
     
 end module stat_def

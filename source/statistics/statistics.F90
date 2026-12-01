@@ -195,7 +195,7 @@
     
     !Water levels
     allocate(etamax(ncellsD),etamin(ncellsD),etamean(ncellsD))
-    etamax = 0.0; etamin = 0.0; etamean = 0.0
+    etamax = -1.0e20; etamin = 1.0e20; etamean = 0.0
     allocate(tetamax(ncellsD),tetamin(ncellsD))
     tetamax = 0.0; tetamin = 0.0
     
@@ -401,6 +401,8 @@
     allocate(whgtmax(ncellsD),whgtmean(ncellsD),wpermean(ncellsD))
     allocate(whgtmeanx(ncellsD),whgtmeany(ncellsD))
     allocate(ursellmax(ncellsD),wdissmax(ncellsD))
+    allocate(nwavewet(ncellsD))
+    nwavewet = 0.0
     whgtmax = 0.0; whgtmean = 0.0; wpermean = 0.0
     whgtmeanx = 0.0; whgtmeany = 0.0
     ursellmax = 0.0
@@ -495,7 +497,7 @@
     use stat_def
     implicit none
     integer :: i
-    real(ikind) :: rdninv,val,d2varx2,d2vary2,c,depavg
+    real(ikind) :: rdninv,val,d2varx2,d2vary2,c,depavg,rnwetinv
     !real(ikind),allocatable :: temp(:)
     !real(ikind),allocatable :: dzbdx(:),dzbdy(:)     !Initial bed slopes
     !real(ikind),allocatable :: d2zbdx2(:),d2zbdy2(:) !Initial bed curvatures
@@ -522,7 +524,7 @@
       endif
       if(eta(i)<etamin(i))then
         etamin(i) = eta(i)
-        tetamin = timehrs
+        tetamin(i) = timehrs
       endif
       if(uv(i)>uvmax(i))then  
         uvmax(i) = uv(i)
@@ -569,16 +571,16 @@
       !reymax(i) = max(reymax(i),h(i)*v(i)/vis(i))
       
       !Froude numbers
-      frxmax(i) = max(frxmax(i),u(i)/c)
-      frymax(i) = max(frymax(i),v(i)/c)
+      frxmax(i) = max(frxmax(i),abs(u(i))/c)
+      frymax(i) = max(frymax(i),abs(v(i))/c)
       
       !Flow Curvature
       call d2xy2d(gow,i,dux,duy,d2varx2,d2vary2)
-      umaxcurvx(i) = max(umaxcurvx(i),d2varx2)
-      umaxcurvy(i) = max(umaxcurvy(i),d2vary2)
-      call d2xy2d(gow,i,dvx,dvy,d2varx2,d2vary2) 
-      vmaxcurvx(i) = max(vmaxcurvx(i),d2varx2)
-      vmaxcurvy(i) = max(vmaxcurvy(i),d2vary2)
+      umaxcurvx(i) = max(umaxcurvx(i),abs(d2varx2))
+      umaxcurvy(i) = max(umaxcurvy(i),abs(d2vary2))
+      call d2xy2d(gow,i,dvx,dvy,d2varx2,d2vary2)
+      vmaxcurvx(i) = max(vmaxcurvx(i),abs(d2varx2))
+      vmaxcurvy(i) = max(vmaxcurvy(i),abs(d2vary2))
     enddo   
 !!$OMP END DO
 
@@ -636,26 +638,34 @@
 
     depavg = sum(h(1:ncells))/real(ncells)
     !Hydrodynamics
-!$OMP PARALLEL DO PRIVATE(i)    
+!$OMP PARALLEL DO PRIVATE(i,rnwetinv)
     do i=1,ncells
+      !Cells that were never wet keep the initial max/min values, so set them to zero
+      if(etamax(i)<-1.0e19) etamax(i) = 0.0
+      if(etamin(i)>1.0e19)  etamin(i) = 0.0
+
+      !These variables are only accumulated while the cell is wet, so they are
+      !averaged over the number of wet steps (hydper holds that count here).
+      rnwetinv = 1.0/max(hydper(i),1.0)
+
       !Mean wse
-      etamean(i) = etamean(i)*rdninv ![m]
-        
+      etamean(i) = etamean(i)*rnwetinv ![m]
+
       !Residual currents
-      ur(i) = ur(i)*rdninv  ![m/s]
-      vr(i) = vr(i)*rdninv  ![m/s]
-      uvr(i) = sqrt(ur(i)*ur(i) + vr(i)*vr(i)) ![m/s]    
-      
+      ur(i) = ur(i)*rnwetinv  ![m/s]
+      vr(i) = vr(i)*rnwetinv  ![m/s]
+      uvr(i) = sqrt(ur(i)*ur(i) + vr(i)*vr(i)) ![m/s]
+
       !Curvature
-      uvcurv(i) = uvcurv(i)*rdninv
-      
-      !Hydroperiod  
-      hydper(i) = hydper(i)*rdninv    
-      
+      uvcurv(i) = uvcurv(i)*rnwetinv
+
       !Residuals
-      rsuavg(i) = rsuavg(i)*rdninv
-      rsvavg(i) = rsvavg(i)*rdninv
-      rspavg(i) = rspavg(i)*rdninv
+      rsuavg(i) = rsuavg(i)*rnwetinv
+      rsvavg(i) = rsvavg(i)*rnwetinv
+      rspavg(i) = rspavg(i)*rnwetinv
+
+      !Hydroperiod (fraction of all steps that the cell was wet). Must come after the wet-step averaging above.
+      hydper(i) = hydper(i)*rdninv
       
       !!Scaling of grid quality variables
       !!Grid quality indicator based on flow depth gradients
@@ -689,9 +699,9 @@
       !Maximum flow values  
       uvmax(i) = 0.0
       umax(i) = 0.0; vmax(i) = 0.0
-      etamax(i) = 0.0
+      etamax(i) = -1.0e20
       etamin(i) = 1.0e20
-    
+
       !Mean wse
       etamean(i) = 0.0
       
@@ -818,8 +828,9 @@
     !Sediment Transport
 !$OMP PARALLEL DO PRIVATE(i)    
     do i=1,ncells
-      if(iwet(i)==0) cycle
-      
+      !Note: dry cells are not skipped here. A cell that is dry at the end of the period
+      !may have been wet earlier, and still needs its accumulated values finalized.
+
       !Maximum transport rate [kg/m/s]
       qtmax(i) = sqrt(qtxmax(i)*qtxmax(i) + qtymax(i)*qtymax(i)) 
     
@@ -936,8 +947,8 @@
     use prec_def   
     implicit none
     integer :: i
-    real(ikind) :: ursell,rdninv
-    
+    real(ikind) :: ursell,rnwetinv
+
     if((ctime+1.0e-4)<twavstat(1))then
       !if(abs(ctime-twavstat(1))<1.0e-4) call stat_write_wave  
       return
@@ -957,7 +968,8 @@
       whgtmeanx(i) = whgtmeanx(i) + whgt(i)*wunitx(i)
       whgtmeany(i) = whgtmeany(i) + whgt(i)*wunity(i)
       wpermean(i)  = wpermean(i) + wper(i)
-    enddo   
+      nwavewet(i)  = nwavewet(i) + 1.0  !Count of wet steps, used for the means
+    enddo
 !$OMP END PARALLEL DO
     
     !If final count do averaging and unit conversions
@@ -966,15 +978,16 @@
     
     !wavestats = .false. !Not needed anymore
     
-    rdninv = 1.0/max(float(nwavestatcount),1.0)
-    
-!$OMP PARALLEL DO PRIVATE(i)
+!$OMP PARALLEL DO PRIVATE(i,rnwetinv)
     do i=1,ncells
-      if(iwet(i)==0) cycle  
-      whgtmeanx(i) = whgtmeanx(i)*rdninv
-      whgtmeany(i) = whgtmeany(i)*rdninv
+      !Note: dry cells are not skipped here. A cell that is dry at the end of the period
+      !may have been wet earlier, and still needs its accumulated values finalized.
+      !The sums only include wet steps, so average over the number of wet steps in each cell.
+      rnwetinv = 1.0/max(nwavewet(i),1.0)
+      whgtmeanx(i) = whgtmeanx(i)*rnwetinv
+      whgtmeany(i) = whgtmeany(i)*rnwetinv
       whgtmean(i) = sqrt(whgtmeanx(i)**2 + whgtmeany(i)**2)
-      wpermean(i)  = wpermean(i)*rdninv
+      wpermean(i)  = wpermean(i)*rnwetinv
     enddo
 !$OMP END PARALLEL DO
 
@@ -992,6 +1005,7 @@
       whgtmeany(i) = 0.0
       wpermean(i) = 0.0
       whgtmean(i) = 0.0
+      nwavewet(i) = 0.0
     enddo
 !$OMP END PARALLEL DO
 
