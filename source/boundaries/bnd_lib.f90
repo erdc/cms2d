@@ -96,9 +96,11 @@ contains
 !*****************************************************************************
    subroutine read_cellstr_h5(bidfile, bidpath, nstrcells, icells)
 !*****************************************************************************
-      use size_def, only: ncells
-      use diag_lib, only: diag_print_error
+      use size_def,  only: ncells
+      use diag_lib,  only: diag_print_error
+      use diag_def,  only: msg, msg2, msg3
       use const_def, only: READONLY
+      use tool_def,  only: xmdf_error
       use xmdf
 
       implicit none
@@ -109,19 +111,20 @@ contains
       !Internal variables
       integer(XID) :: pid, gid
       integer :: ierr
-      character(len=200) :: str1, str2
 
       call XF_OPEN_FILE(bidfile, READONLY, pid, ierr)
       if (ierr < 0) then
-         call diag_print_error('Could not open XMDF Boundary ID File: ', &
-                               bidfile, '  Check the input and rerun')
+        msg = "Could not open XMDF Boundary ID File: '" // trim(bidfile) // "'"
+        msg2 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
+        msg3 = " - Check the input and rerun"
+        call diag_print_error(msg, msg2, msg3)
       end if
       call XF_OPEN_GROUP(pid, bidpath, gid, ierr)
       if (ierr < 0) then
-         str1 = '  File '//trim(bidfile)
-         str2 = '  Path '//trim(bidpath)
-         call diag_print_error('Incorrect Boundary ID Path', &
-                               str1, str2, '  Check the input and rerun')
+        msg = "Incorrect Boundary ID Path: '" // trim(bidpath) // "' from file: '" // trim(bidfile) // "'"
+        msg2 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
+        msg3 = " - Check the input and rerun"
+        call diag_print_error(msg, msg2, msg3)
       end if
       call XF_GET_PROPERTY_NUMBER(gid, 'Cells', nstrcells, ierr)
 
@@ -688,6 +691,8 @@ contains
       use prec_def, only: ikind
       use comvarbl, only: input_ver
       use diag_lib, only: diag_print_error
+      use diag_def, only: msg, msg2, msg3
+      use tool_def, only: xmdf_error
       use const_def, only: READONLY
       implicit none
 
@@ -708,16 +713,49 @@ contains
       time_dset = 'Times'
       if (input_ver >= 5.0) time_dset = 'WSE_Times'
       call XF_OPEN_FILE(datfile, READONLY, PID, error)
+      IF (ERROR.LT.0) THEN
+        msg = "Unable to open file: '" // trim(datfile) // "'"
+        msg2 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+        call diag_print_error (msg, msg2)
+      ENDIF
       call XF_OPEN_GROUP(PID, datpath, GID, error)
-      call XF_GET_PROPERTY_NUMBER(GID, time_dset, ntimes, error)
-      if (error < 0) call diag_print_error("Cannot find times for boundary at: "//trim(datpath)//"/"//trim(time_dset))
+      IF (ERROR.LT.0) THEN 
+        call XF_CLOSE_FILE(PID, ERROR)
+        msg = "Unable to open dataset: '" // trim(datpath) // "' from file: '" // trim(datfile) // "'"
+        msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+        call DIAG_PRINT_ERROR(msg, msg3)
+      ENDIF
 
+      call XF_GET_PROPERTY_NUMBER(GID, time_dset, ntimes, error)
+      if (error < 0) then
+        msg  = "Unable to obtain number of times from file: '" // trim(datfile) // "'"
+        msg2 = " - Dataset: '" // TRIM(datpath) // "', Subset: '" // TRIM(time_dset) // "'"
+        msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+        call XF_CLOSE_GROUP(gid,error)
+        call XF_CLOSE_FILE(pid, error)
+        call diag_print_error (msg, msg2, msg3)
+      endif
+      
       allocate (ftemp(ntimes), times(ntimes), wsedata(ntimes, nstrcells))
       call XF_READ_PROPERTY_FLOAT(GID, time_dset, ntimes, ftemp(1), error)
-      if (error < 0) call diag_print_error("Cannot read times for boundary at: "//trim(datpath)//"/"//trim(time_dset))
+      if (error < 0) then
+        msg  = "Unable to get list of times from file: '" // trim(datfile) // "'"
+        msg2 = " - Dataset: '" // TRIM(datpath) // "', Subset: '" // TRIM(time_dset) // "'"
+        msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+        call XF_CLOSE_GROUP(gid,error)
+        call XF_CLOSE_FILE(pid, error)
+        call diag_print_error (msg, msg2, msg3)
+      endif
 
       times = ftemp
       call XF_OPEN_GROUP(GID, "WSE", WID, error)
+      if (error < 0) then
+        msg = "Unable to open dataset: 'WSE' from file: '" // trim(datfile) // "'"
+        msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+        call XF_CLOSE_FILE(pid, error)
+        call diag_print_error (msg, msg3)
+      endif
+      
       do j = 1, nstrcells
          write (unit=astring, fmt='(I0)') mapid(icells(j))
          card = 'WaterLevel_'//trim(astring)

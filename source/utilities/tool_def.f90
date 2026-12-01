@@ -204,9 +204,9 @@
 ! Added by M. Brown - 5/11/2026
 !**************************************************************    
     use XMDF
-    use diag_def,  only: msg, msg2
+    use diag_def,  only: msg, msg2, msg3
     use diag_lib,  only: diag_print_error
-    use const_def, only: READWRITE
+    use const_def, only: READONLY
     implicit none
   
     character(len=*),intent(in) :: filename,pathname
@@ -215,23 +215,25 @@
     real(4) :: A_MIN(1)
     integer(XID) :: PID, DGID
   
-    CALL XF_OPEN_FILE (TRIM(filename),READWRITE,PID,ERROR)
+    CALL XF_OPEN_FILE (TRIM(filename),READONLY,PID,ERROR)
     IF (ERROR.LT.0) THEN
-      write(msg,*) 'CANNOT OPEN FILE: ', TRIM(filename)
-      call DIAG_PRINT_ERROR(msg)   
+      msg = "Unable to open file: '" // trim(filename) // "'"
+      msg2 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+      call diag_print_error (msg, msg2)
     ENDIF
   
     CALL XF_OPEN_GROUP (PID,pathname,DGID,ERROR)
     IF (ERROR.LT.0) THEN 
       call XF_CLOSE_FILE(PID, ERROR)
-      write(msg,*) 'CANNOT OPEN DATASET: ', TRIM(pathname)
-      call DIAG_PRINT_ERROR(msg)
+      msg = "Unable to open dataset: '" // trim(pathname) // "' from file: '" // trim(filename) // "'"
+      msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+      call DIAG_PRINT_ERROR(msg, msg3)
     ENDIF
   
     CALL XF_GET_DATASET_MINS(DGID, 1, A_MIN, ERROR)
     if (A_MIN(1) < 0.0) then
       call XF_CLOSE_FILE(PID, ERROR)
-      write(MSG,*) 'Minimum dataset value in dataset: ',TRIM(pathname),' is negative.'
+      write(msg,*) 'Minimum dataset value in dataset: ',TRIM(pathname),' is negative.'
       write(msg2,*) 'Sediment percentile datasets must contain only positive values.'
       call DIAG_PRINT_ERROR(msg, msg2)
     endif

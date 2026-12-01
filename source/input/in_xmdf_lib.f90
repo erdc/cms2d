@@ -55,7 +55,7 @@ contains
     if (iloc.gt.0) thepath(iloc:iloc)='/'
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if (ierr < 0) then
-      msg = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call XF_CLOSE_FILE(pid, ierr)
       call diag_print_error (msg, msg3)
@@ -130,7 +130,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
       return
@@ -140,7 +140,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)  
-      msg  = "Unable to read scalar dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read scalar dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
       return
@@ -199,7 +199,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
       ierr = -2 !Could not open group
@@ -210,7 +210,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)  
-      msg  = "Unable to read scalar timestep: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read scalar timestep: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg2 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       write(msg3,*,iostat=ierr) '  Time Step: ',itsind
       call diag_print_message(msg,msg2,msg3)
@@ -223,7 +223,7 @@ contains
     call XF_GET_DATASET_TIMES(gid,ntimes,timesd,ierr)
     if(ierr<0)then
       thrs = -999.0
-      msg  = "Unable to read times: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read times: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg2 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg, msg2)
       ierr = 4 !Could not read time stamp
@@ -285,7 +285,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = -2
@@ -296,7 +296,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
     endif
@@ -305,7 +305,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr) 
-      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg2,msg3)
@@ -315,7 +315,7 @@ contains
     call XF_GET_DATASET_TIMES(gid,ntimes,timed,ierr)
     if(ierr<0)then
       thrs = -999.0
-      msg  = "Unable to read times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg2,msg3)
@@ -328,7 +328,7 @@ contains
     call XF_GET_DATASET_REFTIME(gid,reftimed,ierr)
     if(ierr<0)then
       reftimed = -999.0d0
-      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = 5 !Could not read time stamp
@@ -392,7 +392,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg, msg3)
       ierr = -2
@@ -403,7 +403,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
     endif
@@ -413,7 +413,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to read times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg2,msg3)
@@ -432,7 +432,7 @@ contains
       if(terrdmin>0.001)then
         call XF_CLOSE_GROUP(gid,ierr)
         call XF_CLOSE_FILE(pid,ierr)
-        msg  = "Unable to find time for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+        msg  = "Unable to find time for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
         write(msg2,*,iostat=ierr) ' - Time: ',thrs,' hrs'
         msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
         call diag_print_error(msg,msg2,msg3)
@@ -444,7 +444,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr) 
-      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg2,msg3)
@@ -455,7 +455,7 @@ contains
       reftimed = -999.0d0
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)      
       ierr = 5 !Could not read time stamp
@@ -512,7 +512,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = -2
@@ -523,7 +523,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr) 
-      msg  = "Unable to read vector dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read vector dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
     endif
@@ -581,7 +581,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = -2
@@ -592,7 +592,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr) 
-      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg2,msg3)
@@ -607,7 +607,7 @@ contains
       thrs = -999.0
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = 4
@@ -670,7 +670,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = -2
@@ -681,7 +681,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
     endif
@@ -690,7 +690,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr) 
-      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg2,msg3)
@@ -702,7 +702,7 @@ contains
       thrs = -999.0
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to read times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg2,msg3)
@@ -717,7 +717,7 @@ contains
       reftimed = -999.0d0
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = 5
@@ -779,7 +779,7 @@ contains
     call XF_OPEN_GROUP(pid,trim(thepath),gid,ierr)
     if(ierr<0)then
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to open dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to open dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = -2
@@ -790,7 +790,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get number of times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg3)
     endif
@@ -800,7 +800,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to read times for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read times for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg2,msg3)
@@ -819,7 +819,7 @@ contains
       if(terrdmin>0.001)then
         call XF_CLOSE_GROUP(gid,ierr)
         call XF_CLOSE_FILE(pid,ierr)
-        msg  = "Unable to find time for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+        msg  = "Unable to find time for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
         write(msg2,*,iostat=ierr) ' - Time: ',thrs,' hrs'
         msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
         call diag_print_error(msg,msg2,msg3)
@@ -831,7 +831,7 @@ contains
     if(ierr<0)then
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr) 
-      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to read last time step for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       write(msg2,*,iostat=ierr) ' - Time step: ',ntimes
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_error(msg,msg2,msg3)
@@ -843,7 +843,7 @@ contains
       reftimed = -999.0d0
       call XF_CLOSE_GROUP(gid,ierr)
       call XF_CLOSE_FILE(pid,ierr)
-      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "from file: '" // trim(afile) // "'"
+      msg  = "Unable to get reference time for dataset: '" // trim(thepath) // "' from file: '" // trim(afile) // "'"
       msg3 = " - XMDF Error: '" // trim(xmdf_error(ierr)) // "'"
       call diag_print_message(msg,msg3)
       ierr = 5

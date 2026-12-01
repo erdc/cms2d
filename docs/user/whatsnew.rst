@@ -1,8 +1,8 @@
 What's New
 ==========
 
-v5.4.8.1 (20 October 2026)
--------------------------
+v5.4.8.1 (01 December 2026)
+---------------------------
 
 Changes
 ^^^^^^^
@@ -24,6 +24,9 @@ Changes
 * (5.4.8.1) Statistics: Froude_Max_X/Y and the dudx_Max, dudy_Max, dvdx_Max and dvdy_Max datasets now use magnitudes so flow in the negative direction is included.
 * (5.4.8.1) Statistics: Sediment and wave statistics are now finalized for cells that are dry at the end of the statistics period. Mean wave height and period are averaged over the wet steps in each cell.
 * (5.4.8.1) Statistics: Added a check that stops the run with an error when a statistics group ending time is later than the simulation end time, since the final statistics would never be written.
+* (5.4.8.1) Improved error messages when reading XMDF boundary files (boundary ID file and water level boundary file) and sediment percentile datasets. The messages now include the XMDF error, and files are closed before stopping.
+* (5.4.8.1) Fixed the formatting of the 'Unable to ... dataset ... from file' error messages in the XMDF input library (missing closing quote and space).
+* (5.4.8.1) The sediment percentile dataset check now opens the XMDF file read-only instead of read-write.
 
 v5.4.7.3 (09 September 2026)
 -------------------------
