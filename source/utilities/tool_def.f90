@@ -198,6 +198,61 @@
     is_digit = (c >= '0' .and. c <= '9')
   end function is_digit
   
+!**************************************************************
+  subroutine copy_file(srcfile, dstfile, ierr)
+! Copies a file byte for byte, replacing an existing destination file.
+! Portable replacement for calling the "copy" (Windows) or "cp" (Linux) shell commands.
+!
+! srcfile - File to copy
+! dstfile - Name of the copy
+! ierr    - 0 if the file was copied, otherwise the I/O status that failed
+!**************************************************************
+    implicit none
+    character(len=*), intent(in)  :: srcfile, dstfile
+    integer,          intent(out) :: ierr
+
+    integer :: iunit, ounit, ios
+    integer(8) :: fsize, pos, nchunk
+    character(len=65536) :: buf
+
+    ierr = 0
+    open(newunit=iunit, file=srcfile, access='stream', form='unformatted', &
+         status='old', action='read', iostat=ios)
+    if (ios /= 0) then
+      ierr = ios
+      return
+    endif
+    inquire(unit=iunit, size=fsize)
+
+    open(newunit=ounit, file=dstfile, access='stream', form='unformatted', &
+         status='replace', action='write', iostat=ios)
+    if (ios /= 0) then
+      ierr = ios
+      close(iunit)
+      return
+    endif
+
+    pos = 1
+    do while (pos <= fsize)
+      nchunk = min(int(len(buf),8), fsize - pos + 1)
+      read(iunit, pos=pos, iostat=ios) buf(1:nchunk)
+      if (ios /= 0) then
+        ierr = ios
+        exit
+      endif
+      write(ounit, iostat=ios) buf(1:nchunk)
+      if (ios /= 0) then
+        ierr = ios
+        exit
+      endif
+      pos = pos + nchunk
+    enddo
+
+    close(iunit)
+    close(ounit)
+
+  end subroutine copy_file
+
 !**************************************************************    
   subroutine check_percentile_file(filename, pathname)
 ! Checks each percentile file to make sure that there are no negative values.
@@ -289,6 +344,7 @@ FUNCTION xmdf_error(code) RESULT(name)
     case(ERROR_GRID_NUMVALS_INCORRECT)    ; name = 'ERROR_GRID_NUMVALS_INCORRECT (-4604)' 
   ! Others 
     case(ERROR_OTHER)                     ; name = 'ERROR_OTHER (-9901)' 
+    case default                          ; write(name,'(A,I0)') 'Unrecognized XMDF error code ',code   !Otherwise name is left undefined
   end select 
    
   end FUNCTION xmdf_error 

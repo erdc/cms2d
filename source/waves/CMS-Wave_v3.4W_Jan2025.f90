@@ -20,8 +20,8 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
 !***************************************************************
 #include "CMS_cpp.h"
       use GLOBAL_INLINE
-      use cms_def, only: noptset,nsteer,dtsteer,wavsimfile,wavepath
-      use hot_def, only: coldstart
+      use cms_def,  only: noptset,nsteer,dtsteer,wavsimfile,wavepath
+      use hot_def,  only: coldstart
       use comvarbl, only: ctime
       use diag_lib, only: diag_print_message, diag_print_error
       use diag_def, only: dgunit
@@ -36,6 +36,9 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       INTEGER IOS  ! (IOS < 0) == END OF FILE; (IOS > 0) == IO ERROR
       INTEGER II,JJ,KK, INV
       integer numthreads,NTHR
+      integer :: ispec,jspec                     !Loop indices used to reposition the input spectrum file
+      integer, save :: nspecread = 0             !Number of spectra (header lines) read from the input spectrum file
+      integer, save :: neofhit = 0               !Number of times the end of the input spectrum file was reached
 
 ! ... Input file variables
       CHARACTER*180  SimFile   
@@ -62,9 +65,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         endif
       endif
       
-      rk =0.5
-      rkr=0.3
-      eta=0.0
+      !rk, rkr and eta are allocated in allocate_initialize_vars, so they are set just below it.
       g=9.806
       PAI=3.141592654
       HPAI=PAI/2.0
@@ -437,6 +438,9 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       ijgpx=igpx*jgpx    
       
       call allocate_initialize_vars (ipmx,jpmx,igpx,jgpx)
+      rk = 0.5   !These were moved from above the allocation to avoid assignment before allocation.
+      rkr = 0.3
+      eta = 0.0
       
       nestin=1   !Trying to define a valid number for this variable for later.
       
@@ -445,7 +449,6 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       depmax0=0.
       depmin=10000.
       depmin0=10000.
-      dstruc33=0.
       tide0=0.
       do j = nj, 1, -1
         read (15, *) (dep0(i, j), i = 1, ni)
@@ -570,6 +573,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       allocate( istruc1(komx),jstruc1(komx),dstruc1(komx) )
       allocate( istruc3(komx),jstruc3(komx),dstruc3(komx) )
       allocate( k3(komx),dstruc33(komx) )
+      dstruc33 = 0.   !Moved from above the allocation to avoid assignment before allocation.
       allocate( istruc4(komx),jstruc4(komx),dstruc4(komx) )
       allocate( kstruc4(komx),k4(komx),dstruc44(komx) )
       
@@ -1194,8 +1198,11 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
 
 !Hot start option
       n=0  !Initialize N=0, use N later to write out correct ITMS
+      nspecread = 0
+      neofhit = 0
       if(noptset.eq.3 .and. nsteer.eq.1 .and. .not.coldstart)then !Alex
         n=int(ctime/dtsteer)
+        nspecread = n   !The spectra that are skipped for a hot start count as read
         write(*,*)
         write(9,*) 
         write(*,*) 'Skipping ',n,' spectra'        
@@ -1254,6 +1261,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
             read(8,'(a150)',err=1333,end=1333) text
           else
             read(8,'(a150)',end=420) text
+            nspecread = nspecread + 1
           end if
           hs13(1)=0.
           read(text,*,end=1421,err=1421) eDate,ws,wd,fp,Tide,xc(1),yc(1),hs13(1)
@@ -1659,7 +1667,31 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         if(getfile5) then
           read(8,'(a150)',err=333,end=333) text
         else
+          read(8,'(a150)',end=1664) text
+          nspecread = nspecread + 1
+          go to 1665
+
+1664      continue
+          !End of the input spectrum file. The last spectrum is used again. The file is rewound and
+          !repositioned at the last spectrum, since reading again after the end of file is not allowed.
+          if(nspecread.lt.1) go to 420      !No spectrum was ever read
+          neofhit = neofhit + 1
+          if(neofhit.eq.1) then
+            write(*,*) ' '
+            write(*,*) ' *** End of the input spectra, using the last spectrum No.',nspecread,' again ***'
+            write(*,*) ' '
+          end if
+          rewind(8)
+          read(8,*)
+          read(8,*) (FFCN(NN),NN=1,NFF)
+          do ispec=1,nspecread-1
+            do jspec=1,nestin1
+              read(8,'(a150)') test
+              read(8,*) ((DSFD(NN,MM),MM=1,MDD),NN=1,NFF)
+            end do
+          end do
           read(8,'(a150)',end=420) text
+1665      continue
         end if
         hs13(1)=0.
         read(text,*,end=421,err=421) eDate,ws,wd,fp,Tide,xc(1),yc(1),hs13(1)
@@ -8983,6 +9015,12 @@ END SUBROUTINE SetPath_inline
 
       REAL(ikind), ALLOCATABLE :: exx(:,:),eyy(:,:)
       ALLOCATE (exx(ipmx,jpmx),eyy(ipmx,jpmx))
+      !These work arrays are not completely set below: eyy(i,j+1) is used for the dissipation before it is
+      !calculated in the loop. Allocated memory is not initialized, so without this the dissipation depends
+      !on whatever was left in memory by earlier calls, which gave a huge dissipation on the second wave step.
+      !Zero reproduces the original results, where the arrays were large enough to be allocated as zeroed memory.
+      exx = 0.0
+      eyy = 0.0
 
       ni1=igmx-1
       nj1=jgmx-1

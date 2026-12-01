@@ -710,14 +710,11 @@
     use out_def,   only: outlist,simlabel
     use const_def, only: READONLY
     use in_xmdf_lib, only: readscallasth5,readveclasth5
-#ifdef _WIN32
-    use DFLIB,    only: systemqq 
-#endif
+    use tool_def, only: copy_file
     
     implicit none
-    integer :: res !Added MEB - 05/18/2012 for hot start fixes
     integer(XID) :: fid,gid
-    integer :: i,j,k,ks,nn,ierr,ntimes,npath,fileCopied
+    integer :: i,j,k,ks,nn,ierr,ntimes,npath
     real(ikind) :: temphr,temp(ncellsD)
     real(8), allocatable :: timesd(:)
     real(ikind), allocatable :: d35(:)
@@ -743,27 +740,11 @@
     endif
 
     ! Make a copy of ICFILE to temp.h5 and read from that. 
-    astring = 'copy "' // trim(icfile) // '" "' // trim(tfile) // '" > file'
-    
-#ifdef _WIN32
-    res = systemqq(trim(astring))
-#else
-    res = system(trim(astring))
-#endif
-
-    inquire(file='file', exist=ok)
-    !Checking for existence of 'file' is not good enough.  
-    !Read 'file' and look for the text 'copied' on Windows
-    !Modify for appropriate message on Linux
-    if(ok)then            !remove scratch file
-      open(100,file='file',iostat=ierr)
-      read(100,'(A300)') astring
-      fileCopied=index(astring,'opied')
-      if (filecopied .gt. 0) then 
-        close(100,status='delete',iostat=ierr)
-      else
-        call diag_print_error(' ','*** Error copying IC file to temporary file ***','See "file" for message')
-      endif
+    ! The copy is done in Fortran so that it works the same on Windows and Linux.
+    call copy_file(trim(icfile),trim(tfile),ierr)
+    if(ierr/=0)then
+      call diag_print_error(' ','*** Error copying IC file to temporary file ***',&
+        '  From: '//trim(icfile),'  To:   '//trim(tfile))
     endif
 !******************     
 

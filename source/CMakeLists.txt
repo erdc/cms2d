@@ -127,9 +127,6 @@ SET( CMS_SOURCE_FILES
   ./output/out_def.f90
   ./output/out_lib.f90
   ./output/output.F90
-  ./quasi3d/q3d_def.F90
-  ./quasi3d/q3d_lib.F90
-  ./quasi3d/quasi3d.F90
   ./roller/rol_def.f90
   ./roller/roller.F90
   ./salinity/sal_bnd.f90
