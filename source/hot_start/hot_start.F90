@@ -1140,7 +1140,6 @@ loopj:  do j=1,nlay
     use comvarbl, only: ctime,stime,timehrs,timesecs
     use sed_def,  only: nsed,icapac,Ctk,Ctk1,Ctkstar,CtstarP,pbk,singlesize
     use sed_def,  only: variableD50,d50,diam,mhe,iHidExpForm,varsigma
-    use stat_def, only: calc_stats,tstat
     use out_def,  only: simlabel
     implicit none
     
@@ -1169,15 +1168,8 @@ loopj:  do j=1,nlay
     call diag_print_message(' ',msg2)   
     
     !--- Simulation Statistics ----
-    if(calc_stats)then
-      if(ctime>=tstat(1) .and. ctime<=tstat(2))then         
-#ifdef XMDF_IO
-        call stat_read !Save for later use
-#else
-        call diag_print_error('Cannot read simulation statistics from *.h5 file without XMDF libraries')
-#endif
-      endif   
-    endif
+    !Statistics are not stored in the hot start file, so they restart at the hot start time
+    call stat_hotstart_note
     
     !---- Apply wet/dry ------------
     !Dry nodes     

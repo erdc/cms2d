@@ -10,6 +10,10 @@ module stat_def
     !File name
     character(len=200) :: statfile,statpath
     
+    !Number of statistics periods already written for each group (-1 = not yet initialized).
+    !Used to decide when a statistics period is complete, see stat_period_done.
+    integer :: nflowper,nsedper,nsalper,nwaveper
+
     !Global stats
     logical :: calc_stats
     integer :: nstatcount
@@ -67,7 +71,8 @@ module stat_def
     real(ikind), allocatable :: salmin(:) !Minimum [ppt]
     real(ikind), allocatable :: salavg(:) !Average [ppt]
     real(ikind), allocatable :: rsSalm(:) !Residuals
-    
+    real(ikind), allocatable :: nsalwet(:) !Number of wet steps in the current salinity statistics period (per cell)
+
     !Temperature Stats
     logical :: heatstats
     integer :: nheatstatcount
@@ -90,4 +95,39 @@ module stat_def
     real(ikind), allocatable :: wdissmax(:)   !Maximum wave dissipation
     real(ikind), allocatable :: nwavewet(:)   !Number of wet steps in the current wave statistics period (per cell)
     
+contains
+
+!*********************************************************************
+    function stat_period_done(t,tstart,tend,nper) result(done)
+! Returns .true. when the current statistics period has been completed.
+! A period is (tend-tstart) long and the periods repeat after tstart.
+! The test is made against the end of the next period so that it is not
+! missed when the end of the period is not an exact multiple of the time step.
+! The period is then written at the first time step on or after its end.
+!
+! t      - Current time [sec]
+! tstart - Start time [sec]
+! tend   - End time [sec]
+! nper   - Number of periods already written. Set to -1 before the first
+!          call, in which case it is initialized from the current time so
+!          that a hot start in the middle of a period is handled.
+!*********************************************************************
+    implicit none
+    real(8), intent(in)    :: t,tstart,tend  !Double precision, since the simulation time (timesecs) is double
+    integer, intent(inout) :: nper
+    logical :: done
+    real(8) :: dur
+
+    done = .false.
+    dur = tend - tstart
+    if(dur<=0.0d0) return
+    if(nper<0) nper = max(0,floor((t-tstart+1.0d-4)/dur))
+    if(t+1.0d-4>=tstart+dble(nper+1)*dur)then
+      done = .true.
+      nper = nper + 1
+    endif
+
+    return
+    end function stat_period_done
+
 end module stat_def

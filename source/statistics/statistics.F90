@@ -25,8 +25,11 @@
     
     wavestats = .false.
     twavstat(:) = -1.0
-    nwavestatcount = 0  
-    
+    nwavestatcount = 0
+
+    !Number of periods written, -1 means not yet initialized (see stat_period_done)
+    nflowper = -1; nsedper = -1; nsalper = -1; nwaveper = -1
+
     statfile = trim(flowpath) // trim(casename) // '_stat.h5'    
     
     return
@@ -39,13 +42,15 @@
 !***************************************************************************        
     use stat_def
     use unitconv_lib, only: unitconv_vec
-    implicit none 
+    use diag_lib, only: diag_print_error
+    implicit none
     integer :: ierr
     character(len=37) :: cardname
     character(len=200) :: aline
     character(len=10) :: fromunits,tounits
     logical :: foundcard
-    
+
+    ierr = 0
     fromunits = 'hrs'
     tounits = 'sec'
     foundcard = .true.
@@ -87,9 +92,16 @@
         
       case default
         foundcard = .false.
-        
+
     end select
-    
+
+    !A positive iostat is a read error (for example a non-numeric value). A negative iostat is an
+    !end-of-record, which is expected when the optional units are omitted, so it is not an error.
+    if(foundcard .and. ierr>0)then
+      call diag_print_error('Could not read the values for card: '//trim(cardname),&
+        '  Expected format: '//trim(cardname)//'  start  end  interval  [units]')
+    endif
+
     return
     end subroutine stat_cards
     
@@ -368,7 +380,7 @@
       
     !Maximum
     allocate(salmax(ncellsD))
-    salmax = 0.0
+    salmax = -1.0e20
     
     !Minimum
     allocate(salmin(ncellsD))
@@ -381,7 +393,11 @@
     !Residuals
     allocate(rsSalm(ncellsD))
     rsSalm = 0.0
-    
+
+    !Number of wet steps, used for the averages
+    allocate(nsalwet(ncellsD))
+    nsalwet = 0.0
+
     return
     end subroutine stat_init_sal
     
@@ -451,7 +467,8 @@
       write(iuniti,354) '  Starting at:',trim(vstrlz(tgroupstat(1)/3600.0,'(f0.3)')),' hrs'
       write(iuniti,451) '  Ending at:',tgroupstat(2)/3600.0,' hrs'
       write(iuniti,451) '  Duration:',(tgroupstat(2)-tgroupstat(1))/3600.0,' hrs'
-      write(iuniti,451) '  Update Interval:',tgroupstat(3)/3600.0,' hrs'
+      !The update interval on the card is not used. Statistics are updated every time step.
+      write(iuniti,888) '  Update Interval:','Every time step'
     
       return
       end subroutine stat_print_group 
@@ -459,9 +476,12 @@
     
 !***********************************************************
     subroutine stat_check_times()
-! Stops the run with an error if any active statistics group has an ending
-! time later than the end of the simulation. In that case the statistics
-! period never completes, so the final statistics would never be written.
+! Stops the run with an error if any active statistics group has invalid times:
+!   - an ending time that is not later than the starting time (the statistics
+!     period would have no duration), or
+!   - an ending time later than the end of the simulation. In that case the
+!     statistics period never completes, so the final statistics would never
+!     be written.
 ! All offending groups are listed before stopping.
 ! Must be called after the final simulation end time (stimet) is known,
 ! which includes any extension of the duration for a hot start.
@@ -473,7 +493,7 @@
     implicit none
     integer :: nbad
     character(len=150) :: badmsg(4)
-    character(len=100) :: advice
+    character(len=100) :: advice,header
 
     nbad = 0
     if(flowstats) call stat_check_group('Hydro',    tflowstat)
@@ -483,20 +503,17 @@
 
     if(nbad==0) return
 
-    advice = '  Set each statistics ending time to be no later than the simulation end time.'
+    header = 'Invalid statistics times.'
+    advice = '  Each statistics ending time must be later than its starting time and no later than the simulation end time.'
     select case(nbad)
     case(1)
-      call diag_print_error('Statistics ending time is later than the simulation end time.',&
-        trim(badmsg(1)),trim(advice))
+      call diag_print_error(trim(header),trim(badmsg(1)),trim(advice))
     case(2)
-      call diag_print_error('Statistics ending time is later than the simulation end time.',&
-        trim(badmsg(1)),trim(badmsg(2)),trim(advice))
+      call diag_print_error(trim(header),trim(badmsg(1)),trim(badmsg(2)),trim(advice))
     case(3)
-      call diag_print_error('Statistics ending time is later than the simulation end time.',&
-        trim(badmsg(1)),trim(badmsg(2)),trim(badmsg(3)),trim(advice))
+      call diag_print_error(trim(header),trim(badmsg(1)),trim(badmsg(2)),trim(badmsg(3)),trim(advice))
     case default
-      call diag_print_error('Statistics ending time is later than the simulation end time.',&
-        trim(badmsg(1)),trim(badmsg(2)),trim(badmsg(3)),trim(badmsg(4)),trim(advice))
+      call diag_print_error(trim(header),trim(badmsg(1)),trim(badmsg(2)),trim(badmsg(3)),trim(badmsg(4)),trim(advice))
     end select
 
     return
@@ -507,11 +524,16 @@
       implicit none
       character(len=*) :: groupname
       real(ikind)      :: tgroupstat(3)
-      character(len=20) :: sstat,ssim
+      character(len=20) :: sstart,sstat,ssim
 
-      if(tgroupstat(2) > stimet + 1.0e-4)then
-        write(sstat,'(F0.2)') tgroupstat(2)/3600.0
-        write(ssim, '(F0.2)') stimet/3600.0
+      write(sstart,'(F0.2)') tgroupstat(1)/3600.0
+      write(sstat, '(F0.2)') tgroupstat(2)/3600.0
+      write(ssim,  '(F0.2)') stimet/3600.0
+      if(tgroupstat(2) <= tgroupstat(1))then
+        nbad = nbad + 1
+        badmsg(nbad) = '  '//trim(groupname)//' statistics end at '//trim(sstat)//&
+                       ' hrs, which is not later than the start at '//trim(sstart)//' hrs.'
+      elseif(tgroupstat(2) > stimet + 1.0e-4)then
         nbad = nbad + 1
         badmsg(nbad) = '  '//trim(groupname)//' statistics end at '//trim(sstat)//&
                        ' hrs, but the simulation ends at '//trim(ssim)//' hrs.'
@@ -694,7 +716,7 @@
 
     !If final count do averaging and unit conversions
     !if(abs(ctime-tflowstat(2))>1.0e-4) return
-    if(mod(timesecs-tflowstat(1),tflowstat(2)-tflowstat(1))>1.0e-4) return
+    if(.not.stat_period_done(timesecs,dble(tflowstat(1)),dble(tflowstat(2)),nflowper)) return
     
     !flowstats = .false. !Not needed anymore
     
@@ -849,7 +871,7 @@
     !real(ikind) :: dzbdx(ncellsD),dzbdy(ncellsD)     !Bed slopes
     !real(ikind) :: d2zbdx2(ncellsD),d2zbdy2(ncellsD) !Bed curvatures
     
-    if((ctime+1.0e-4)<=tsedstat(1))then
+    if((ctime+1.0e-4)<tsedstat(1))then  !Same start test as the other statistics groups
       !if(abs(ctime-tsedstat(1))<1.0e-4) call stat_write_sed  
       return 
     endif
@@ -880,14 +902,15 @@
 
     !If final count do averaging and unit conversions
     !if(abs(ctime-tsedstat(2))>1.0e-5) return
-    if(mod(timesecs-tsedstat(1),tsedstat(2)-tsedstat(1))>1.0e-4) return
-    
+    if(.not.stat_period_done(timesecs,dble(tsedstat(1)),dble(tsedstat(2)),nsedper)) return
+
     !sedstats = .false. !Not needed anymore
-    
+
     rdninv = 1.0/max(float(nsedstatcount),1.0)
-    
-    !Averaging is done by multiplying by the time increment then dividing the time interval
-    fac = tsedstat(3)/(tsedstat(2)-tsedstat(1))
+
+    !Averaging is done by dividing the sums by the number of time steps in the period. Dry steps add no
+    !transport, so they are correctly counted as zero. This does not depend on the update interval on the card.
+    fac = rdninv
        
     !Sediment Transport
 !$OMP PARALLEL DO PRIVATE(i)    
@@ -946,8 +969,8 @@
     use prec_def
     implicit none
     integer :: i
-    real(ikind) :: rdninv
-    
+    real(ikind) :: rnwetinv
+
     if((ctime+1.0e-4)<tsalstat(1))then
       !if(abs(ctime-tsalstat(1))<1.0e-4) call stat_write_sal
       return
@@ -958,26 +981,32 @@
     
 !$OMP PARALLEL DO PRIVATE(i)    
     do i=1,ncells
+      if(iwet(i)==0) cycle  !Dry cells do not contribute (their salinity is not updated)
       salmax(i) = max(salmax(i),sal(i))
       salmin(i) = min(salmin(i),sal(i))
       salavg(i) = salavg(i) + sal(i)
       rssalm(i) = rssalm(i) + rssal(i) !Residual (mean of maximums)
+      nsalwet(i) = nsalwet(i) + 1.0    !Count of wet steps, used for the averages
     enddo
 !$OMP END PARALLEL DO
 
     !If final count do averaging and unit conversions
     !if(abs(ctime-tsalstat(2))>1.0e-5) return
-    if(mod(timesecs-tsalstat(1),tsalstat(2)-tsalstat(1))>1.0e-4) return
-    
+    if(.not.stat_period_done(timesecs,dble(tsalstat(1)),dble(tsalstat(2)),nsalper)) return
+
     !salstats = .false. !Not needed anymore
-    
-    rdninv = 1.0/max(float(nsalstatcount),1.0)
-    
-!$OMP PARALLEL DO PRIVATE(i)
-    do i=1,ncells               
-      salavg(i)=salavg(i)*rdninv
-      rssalm(i)=rssalm(i)*rdninv
-    enddo          
+
+!$OMP PARALLEL DO PRIVATE(i,rnwetinv)
+    do i=1,ncells
+      !Cells that were never wet keep the initial max/min values, so set them to zero
+      if(salmax(i)<-1.0e19) salmax(i) = 0.0
+      if(salmin(i)> 1.0e19) salmin(i) = 0.0
+
+      !The sums only include wet steps, so average over the number of wet steps in each cell
+      rnwetinv = 1.0/max(nsalwet(i),1.0)
+      salavg(i)=salavg(i)*rnwetinv
+      rssalm(i)=rssalm(i)*rnwetinv
+    enddo
 !$OMP END PARALLEL DO
 
     !Write output    
@@ -987,10 +1016,11 @@
     nsalstatcount = 0
 !$OMP PARALLEL DO PRIVATE(i)
     do i=1,ncells
-      salmax(i) = 0.0
-      salmin(i) = 1.0e20 
+      salmax(i) = -1.0e20
+      salmin(i) = 1.0e20
       salavg(i) = 0.0
       rssalm(i) = 0.0
+      nsalwet(i) = 0.0
     enddo
 !$OMP END PARALLEL DO
     
@@ -1038,7 +1068,7 @@
     
     !If final count do averaging and unit conversions
     !if(abs(ctime-twavstat(2))>1.0e-4) return
-    if(mod(timesecs-twavstat(1),twavstat(2)-twavstat(1))>1.0e-4) return
+    if(.not.stat_period_done(timesecs,dble(twavstat(1)),dble(twavstat(2)),nwaveper)) return
     
     !wavestats = .false. !Not needed anymore
     
@@ -1127,7 +1157,7 @@
     !Current Velocities
       call writevech5 (statfile,statpath,'Current_Vel_Max',umax,vmax,'m/s',timehrs,1)
       call writescalh5(statfile,statpath,'Current_Vel_Max_Mag',uvmax,'m/s',timehrs,1)
-      call writescalh5(statfile,statpath,'Current_Vel_Max_Time',tuvmax,'m/s',timehrs,1)
+      call writescalh5(statfile,statpath,'Current_Vel_Max_Time',tuvmax,'hrs',timehrs,1)
       !call writescalh5(statfile,statpath,'Current_Vel_X_Max',umax,'m/s',timehrs,1)
       !call writescalh5(statfile,statpath,'Current_Vel_Y_Max',vmax,'m/s',timehrs,1)
       !call writescalh5(statfile,statpath,'Current_Vel_X_Max_Time',tumax,'m/s',timehrs,1)
@@ -1169,10 +1199,10 @@
       call writescalh5(statfile,statpath,'Froude_Max_Y',frymax,'none',timehrs,1)
     endif
     
-    call writescalh5(statfile,statpath,'dudx_Max',umaxcurvx,'1/s',timehrs,1)
-    call writescalh5(statfile,statpath,'dudy_Max',umaxcurvy,'1/s',timehrs,1)
-    call writescalh5(statfile,statpath,'dvdx_Max',vmaxcurvx,'1/s',timehrs,1)
-    call writescalh5(statfile,statpath,'dvdy_Max',vmaxcurvy,'1/s',timehrs,1)
+    call writescalh5(statfile,statpath,'dudx_Max',umaxcurvx,'1/s/m',timehrs,1)
+    call writescalh5(statfile,statpath,'dudy_Max',umaxcurvy,'1/s/m',timehrs,1)
+    call writescalh5(statfile,statpath,'dvdx_Max',vmaxcurvx,'1/s/m',timehrs,1)
+    call writescalh5(statfile,statpath,'dvdy_Max',vmaxcurvy,'1/s/m',timehrs,1)
 #endif
     case('txt')
        dirpath='Statistics' 
@@ -1272,7 +1302,7 @@
     case ('h5')
 #ifdef XMDF_IO
     call writescalh5(statfile,statpath,'Ones',ones,'none',timehrs,1) !Used in SMS for flux calculations
-    call writevech5(statfile,statpath,'Sed_Transp_Max',qtxmax,qtymax,'m/s',timehrs,1)
+    call writevech5(statfile,statpath,'Sed_Transp_Max',qtxmax,qtymax,'kg/m/s',timehrs,1)
     call writescalh5(statfile,statpath,'Sed_Transp_Max_Mag',qtmax,'kg/m/s',timehrs,1)
     call writevech5(statfile,statpath,'Sed_Transp_Net',qtxn,qtyn,'kg/m/s',timehrs,1)
     call writescalh5(statfile,statpath,'Sed_Transp_Net_Mag',qtn,'kg/m/s',timehrs,1)
@@ -1395,7 +1425,7 @@
     call writescalh5(statfile,statpath,'Wave_Breaking_Max',wdissmax,'none',timehrs,1)          
     call writescalh5(statfile,statpath,'Ursell_Max',ursellmax,'none',timehrs,1)    
     call writescalh5(statfile,statpath,'Wave_Height_Mean',whgtmean,'m',timehrs,1)
-    call writevech5(statfile,statpath,'Wave_Height_Mean_Vec',whgtmeanx,whgtmeany,'m/s',timehrs,1)
+    call writevech5(statfile,statpath,'Wave_Height_Mean_Vec',whgtmeanx,whgtmeany,'m',timehrs,1)
     call writescalh5(statfile,statpath,'Wave_Period_Mean',wpermean,'sec',timehrs,1)
     !call writevech5(statfile,statpath,'Bed_Slope_Max',bedmaxslpx,bedmaxslpy,'none',timehrs,1)
 #endif 
@@ -1416,109 +1446,50 @@
     return
     end subroutine stat_write_wave
     
-!***********************************************************    
-    subroutine stat_read()
-! Reads the global statistics from the hotstart file
-! written by Alex Sanchez, USACE-CHL
-!***********************************************************    
-#include "CMS_cpp.h"
-    use size_def
+!***********************************************************
+    subroutine stat_hotstart_note()
+! Prints a note when a hot start begins after the start of a statistics period.
+! Statistics are not saved in the hot start file. Only the final statistics of
+! each completed period are written to the statistics file, so the accumulated
+! values can not be restored. The statistics for that period are therefore
+! calculated from the hot start time.
+!***********************************************************
     use stat_def
-    use geo_def,   only: zb
-    use flow_def,  only: eta
-    use comvarbl,  only: timehrs
-    use sed_def,   only: sedtrans
-    use const_def, only: READONLY
-    use diag_lib
-#ifdef XMDF_IO
-    use in_xmdf_lib, only: readscalh5,readvech5
-    use xmdf
-#endif
-    use in_lib, only: readscalTxt,readvecTxt
-    use out_def, only: simlabel
-    
-    implicit none    
-    integer(XID) :: fid,gid
-    integer :: nn,error,kunit
-    character(len=200) :: apath
-    character(len=10)  :: aext
-     
-    call fileext(trim(statfile),aext)
-    select case (aext)
-      case('h5')
-#ifdef XMDF_IO  
-    nn=len_trim(statpath)    
-    call XF_OPEN_FILE(trim(statfile),READONLY,fid,error)   
-    if(error<0)then  
-      call diag_print_warning('Could not open simulation statistics file: ',statfile)
-      return
+    use comvarbl, only: ctime
+    use diag_lib, only: diag_print_message
+    implicit none
+    logical :: partial
+
+    partial = (flowstats .and. ctime>tflowstat(1)+1.0e-4) .or. &
+              (sedstats  .and. ctime>tsedstat(1) +1.0e-4) .or. &
+              (salstats  .and. ctime>tsalstat(1) +1.0e-4) .or. &
+              (wavestats .and. ctime>twavstat(1) +1.0e-4)
+    if(partial)then
+      call diag_print_message(' ',&
+        'Statistics: The hot start time is after the statistics start time.',&
+        '  Statistics for the current period are calculated from the hot start time.')
     endif
-    call XF_OPEN_GROUP(fid,trim(simlabel),gid,error)
-    if(error<0)then  
-      call diag_print_warning('Invalid dataset in simulation statistics file: ',statfile,&
-         '  Path: ',apath)   
-      return
-    endif
-    apath = statpath(1:nn) // 'Current_Max'   
-    call readvech5(statfile,apath,umax,umax,error)
-    
-    apath = statpath(1:nn) // 'Current_Max_Mag'  
-    call readscalh5(statfile,apath,uvmax,error)       
-              
-    apath = statpath(1:nn) // 'Water_Level_Max'  
-    call readscalh5(statfile,apath,uvmax,error)      
-    
-    apath = statpath(1:nn) // 'Current_Residual'  
-    call readvech5(statfile,apath,ur,vr,error)
-    
-    apath = statpath(1:nn) // 'Current_Residual_Mag'  
-    call readscalh5(statfile,apath,uvr,error)
-    
-    apath = statpath(1:nn) // 'Hydroperiod'  
-    call readscalh5(statfile,apath,hydper,error)
-    
-    apath = statpath(1:nn) // 'WSE_Max_Grad_Mag'  
-    call readscalh5(statfile,apath,etamaxgrad,error)
-    
-    apath = statpath(1:nn) // 'Cur_Max_Grad_Mag'  
-    call readscalh5(statfile,apath,uvmaxgrad,error)
-    
-    !apath = statpath(1:nn) // 'Bed_Max_Grad_mag'  
-    !call readscalh5(statfile,apath,bedmaxgrad,error)
-    
-    if(.not.sedtrans) return   
-    apath = statpath(1:nn) // 'Sed_Transp_Net'  
-    call readvech5(statfile,apath,qtxn,qtyn,error)
-    
-    apath = statpath(1:nn) // 'Sed_Transp_Net_Mag'  
-    call readscalh5(statfile,apath,qtn,error)
-    
-    apath = statpath(1:nn) // 'Sed_Transp_Gross_Mag'  
-    call readscalh5(statfile,apath,qtg,error)       
-    
-    apath = statpath(1:nn) // 'Sed_Transp_Max'  
-    call readvech5(statfile,apath,qtxmax,qtymax,error)
-#endif
-      case('txt')  
-        kunit=600  
-        open(kunit,FILE=statfile)
-        
-        call readvecTxt(statfile,umax,umax,error)      !'Current_Max'   
-        call readscalTxt(statfile,uvmax,error)         !'Current_Max_Mag'  
-        call readscalTxt(statfile,uvmax,error)         !'Water_Level_Max'  
-        call readvecTxt(statfile,ur,vr,error)          !'Current_Residual'  
-        call readscalTxt(statfile,uvr,error)           !'Current_Residual_Mag'  
-        call readscalTxt(statfile,hydper,error)        !'Hydroperiod'  
-        call readscalTxt(statfile,etamaxgrad,error)    !'WSE_Max_Grad_Mag'  
-        call readscalTxt(statfile,uvmaxgrad,error)     !'Cur_Max_Grad_Mag'  
-    
-        if(.not.sedtrans) return   
-        call readvecTxt(statfile,qtxn,qtyn,error)      !'Sed_Transp_Net'  
-        call readscalTxt(statfile,qtn,error)           !'Sed_Transp_Net_Mag'  
-        call readscalTxt(statfile,qtg,error)           !'Sed_Transp_Gross_Mag'  
-        call readvecTxt(statfile,qtxmax,qtymax,error)  !'Sed_Transp_Max'  
-        close(kunit)
-      end select   
-    
+
     return
-    end subroutine stat_read
+    end subroutine stat_hotstart_note
+
+!***********************************************************
+    subroutine stat_disable_explicit()
+! The explicit solution scheme does not update the statistics, so no statistics
+! would be written. Turn the statistics off and warn the user.
+!***********************************************************
+    use stat_def
+    use diag_lib, only: diag_print_warning
+    implicit none
+
+    if(.not.(calc_stats.or.flowstats.or.sedstats.or.salstats.or.wavestats)) return
+    call diag_print_warning('Statistics are not available with the explicit solution scheme.',&
+      '  The statistics cards will be ignored.')
+    calc_stats = .false.
+    flowstats  = .false.
+    sedstats   = .false.
+    salstats   = .false.
+    wavestats  = .false.
+
+    return
+    end subroutine stat_disable_explicit

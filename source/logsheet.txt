@@ -14,7 +14,13 @@
 * (5.4.8.1) Statistics: WSE_Avg, Current_Residual, Flow_Curvature and the average normalized residuals are now averaged over the steps in which the cell is wet instead of all steps.
 * (5.4.8.1) Statistics: Froude_Max_X/Y and the dudx_Max, dudy_Max, dvdx_Max and dvdy_Max datasets now use magnitudes so flow in the negative direction is included.
 * (5.4.8.1) Statistics: Sediment and wave statistics are now finalized for cells that are dry at the end of the statistics period. Mean wave height and period are averaged over the wet steps in each cell.
-* (5.4.8.1) Statistics: Added a check that stops the run with an error when a statistics group ending time is later than the simulation end time, since the final statistics would never be written.
+* (5.4.8.1) Statistics: Added a check that stops the run with an error when a statistics group ending time is not later than its starting time or is later than the simulation end time, since the final statistics would never be written.
+* (5.4.8.1) Statistics: A statistics period is now written at the first time step on or after its ending time, so it is no longer missed when the ending time is not a multiple of the time step. A one-sample dataset is no longer written at the statistics start time, and sediment statistics now start at the same step as the other groups.
+* (5.4.8.1) Statistics: The update interval on the statistics cards is no longer used, statistics are updated every time step. Sediment net and gross transport are averaged over the number of time steps, which fixes values that were scaled by the update interval.
+* (5.4.8.1) Statistics: Salinity statistics no longer include dry cells, and the average salinity and residual are averaged over the wet steps in each cell.
+* (5.4.8.1) Statistics: Removed the non-functional reading of statistics from the hot start. Statistics that began before the hot start time are now calculated from the hot start time, and a note is printed.
+* (5.4.8.1) Statistics: Statistics cards are ignored with a warning for the explicit solution scheme, which does not update them. An error is now given if the values on a statistics card cannot be read.
+* (5.4.8.1) Statistics: Corrected the units written for Current_Vel_Max_Time (hrs), Sed_Transp_Max (kg/m/s), Wave_Height_Mean_Vec (m) and the dudx_Max, dudy_Max, dvdx_Max and dvdy_Max datasets (1/s/m).
 * (5.4.8.1) Improved error messages when reading XMDF boundary files (boundary ID file and water level boundary file) and sediment percentile datasets. The messages now include the XMDF error, and files are closed before stopping.
 * (5.4.8.1) Fixed the formatting of the 'Unable to ... dataset ... from file' error messages in the XMDF input library (missing closing quote and space).
 * (5.4.8.1) The sediment percentile dataset check now opens the XMDF file read-only instead of read-write.

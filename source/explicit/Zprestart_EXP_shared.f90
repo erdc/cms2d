@@ -196,6 +196,7 @@
     call out_init                    !Global Output         
     if(obs_cell) call obs_cell_init  !Observation cells 
     if(save_point) call save_point_init  !Save Point cells, Mitch 5/8/2012
+    call stat_disable_explicit       !Statistics are not updated by the explicit scheme
     call stat_init                   !Simulation Statistics
 #ifdef DEV_MODE
     !if(q3d) call q3d_init            !Quasi-3D
