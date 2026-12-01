@@ -214,7 +214,8 @@
     integer :: ERROR, NTIMES
     real(4) :: A_MIN(1)
     integer(XID) :: PID, DGID
-  
+    logical :: minval_neg
+
     CALL XF_OPEN_FILE (TRIM(filename),READONLY,PID,ERROR)
     IF (ERROR.LT.0) THEN
       msg = "Unable to open file: '" // trim(filename) // "'"
@@ -223,21 +224,34 @@
     ENDIF
   
     CALL XF_OPEN_GROUP (PID,pathname,DGID,ERROR)
-    IF (ERROR.LT.0) THEN 
-      call XF_CLOSE_FILE(PID, ERROR)
+    IF (ERROR.LT.0) THEN
       msg = "Unable to open dataset: '" // trim(pathname) // "' from file: '" // trim(filename) // "'"
-      msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+      msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"   !Build message before closing, which overwrites ERROR
+      call XF_CLOSE_FILE(PID, ERROR)
       call DIAG_PRINT_ERROR(msg, msg3)
     ENDIF
-  
+
+    A_MIN(1) = 0.0
     CALL XF_GET_DATASET_MINS(DGID, 1, A_MIN, ERROR)
-    if (A_MIN(1) < 0.0) then
+    IF (ERROR.LT.0) THEN
+      msg = "Unable to get the minimum value of dataset: '" // trim(pathname) // "' from file: '" // trim(filename) // "'"
+      msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+      call XF_CLOSE_GROUP(DGID, ERROR)
       call XF_CLOSE_FILE(PID, ERROR)
+      call DIAG_PRINT_ERROR(msg, msg3)
+    ENDIF
+
+    !Close the group and file so that handles are not left open for each dataset checked
+    minval_neg = (A_MIN(1) < 0.0)
+    call XF_CLOSE_GROUP(DGID, ERROR)
+    call XF_CLOSE_FILE(PID, ERROR)
+
+    if (minval_neg) then
       write(msg,*) 'Minimum dataset value in dataset: ',TRIM(pathname),' is negative.'
       write(msg2,*) 'Sediment percentile datasets must contain only positive values.'
       call DIAG_PRINT_ERROR(msg, msg2)
     endif
-  
+
   end subroutine
     
 FUNCTION xmdf_error(code) RESULT(name) 

@@ -720,9 +720,9 @@ contains
       ENDIF
       call XF_OPEN_GROUP(PID, datpath, GID, error)
       IF (ERROR.LT.0) THEN 
-        call XF_CLOSE_FILE(PID, ERROR)
         msg = "Unable to open dataset: '" // trim(datpath) // "' from file: '" // trim(datfile) // "'"
-        msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"
+        msg3 = " - XMDF Error: '" // trim(xmdf_error(error)) // "'"   !Build message before closing, which overwrites ERROR
+        call XF_CLOSE_FILE(PID, ERROR)
         call DIAG_PRINT_ERROR(msg, msg3)
       ENDIF
 

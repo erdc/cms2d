@@ -27,6 +27,7 @@ Changes
 * (5.4.8.1) Improved error messages when reading XMDF boundary files (boundary ID file and water level boundary file) and sediment percentile datasets. The messages now include the XMDF error, and files are closed before stopping.
 * (5.4.8.1) Fixed the formatting of the 'Unable to ... dataset ... from file' error messages in the XMDF input library (missing closing quote and space).
 * (5.4.8.1) The sediment percentile dataset check now opens the XMDF file read-only instead of read-write.
+* (5.4.8.1) Bug fix: The sediment percentile dataset check left the XMDF group and file open for every dataset checked. It now closes them, and checks the result of reading the dataset minimum.
 
 v5.4.7.3 (09 September 2026)
 -------------------------
