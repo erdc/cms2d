@@ -2354,50 +2354,54 @@
     
 !*****************************************************************************
     function sumabsk(n,a) result(res)
-! Sum of the absolute value of a vector (=sum(abs(a)) with loop unrolling, 
-! arbitrary precision, and OpemMP parallelization.
+! Sum of the absolute value of a vector (=sum(abs(a))) with OpenMP parallelization,
+! arbitrary precision.
+!
+! The result does not depend on the number of threads or on thread timing:
+! the vector is split into fixed blocks of blk elements, each block is summed
+! in order, and the block sums are added in order (see adbk).
 !
 !Variables and Notations:
-!  a: input/output vector
-!  s: input scalar
-!  e: symbol for equal sign
-!  m: symbol for multiplication sign
+!  a: input vector
 !  k: symbol for arbitrary precision
-!
-!Notes:
-! Variable dimensions are indicated by as the variable size minus 1
-! (i.e. single character = scalar, double character = vector, 
-!  and triple character = matrix)
 !
 ! written by Alex Sanchez, USACE-CHL
 !*****************************************************************************
     use prec_def, only: ikind
     
     implicit none
-    integer:: i,m
     integer,intent(in) :: n
     real(ikind),intent(in) :: a(*)
-    real(ikind) :: temp,res
+    real(ikind) :: res
     
-    temp = 0.0_ikind
-    m = mod(n,7)
-    do i=1,m
-      temp = temp + abs(a(i))
+    integer,parameter :: blk = 1024
+    integer :: i, ib, nb, i1, i2
+    real(ikind) :: s
+    real(ikind) :: part((n+blk-1)/blk)
+    
+    if (n <= 0) then
+      res = 0.0_ikind
+      return
+    endif
+    
+    nb = (n+blk-1)/blk
+!$OMP PARALLEL DO DEFAULT(NONE) SHARED(a,n,nb,part) PRIVATE(ib,i,i1,i2,s) SCHEDULE(static)
+    do ib = 1, nb
+      i1 = (ib-1)*blk + 1
+      i2 = min(n,ib*blk)
+      s = 0.0_ikind
+      do i = i1, i2
+        s = s + abs(a(i))
+      enddo
+      part(ib) = s
     enddo
-!$OMP PARALLEL DO PRIVATE(i) REDUCTION(+:temp)
-    do i=m+1,n,7
-      temp = temp + abs(a(i  )) &
-                  + abs(a(i+1)) &
-                  + abs(a(i+2)) &
-                  + abs(a(i+3)) &
-                  + abs(a(i+4)) &
-                  + abs(a(i+5)) &
-                  + abs(a(i+6))
-    enddo    
 !$OMP END PARALLEL DO
-    res = temp
+    
+    res = 0.0_ikind
+    do ib = 1, nb
+      res = res + part(ib)
+    enddo
 
-    return
     end function sumabsk
         
 !*****************************************************************************

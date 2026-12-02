@@ -152,18 +152,10 @@ SET( CMS_SOURCE_FILES
   ./sediment/wuetal.F90
   ./sediment/sed_dry.f90
   ./solvers/solv_def.f90
-  ./solvers/gauss-seidel.f90
-  ./solvers/iccg.f90
-  ./solvers/iccgstab.f90
-  ./solvers/ilu0.f90
-  ./solvers/ilutp.f90
+  ./solvers/solvers_lib.f90
   ./solvers/LU_lib.F90
-  ./solvers/pbicgstab.f90
-  ./solvers/pgmres.f90
   ./solvers/secant_lib.f90
-  ./solvers/sip.f90
   ./solvers/solvers.f90
-  ./solvers/sparse.f90
   ./stacking/solution_scheme_option.f90
   ./temperature/heat_def.f90
   ./temperature/heat_bnd.f90
