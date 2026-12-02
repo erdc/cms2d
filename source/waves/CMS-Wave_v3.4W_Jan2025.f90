@@ -26,6 +26,19 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       use diag_lib, only: diag_print_message, diag_print_error
       use diag_def, only: dgunit
       use wave_def                                                   !Wu, Nov. 2024  
+      implicit none
+
+      !Explicit types for names that were typed implicitly (same types as before)
+      integer :: i, i1, i2, iazim, ib, ib0, ibig, iblock, ic3, ic6, ic7, icc, icc1, idate1, ie, &
+        iengspc, ierr, igetfile4, iibreak, iii, ijk, ikap, ikn, immd, instruc, ipr, irs0, isame, &
+        istruc, itxt, iwave1, iwbk, iwind1, j, j1, j2, jb, jblock, jstruc, k, k2, kbi, kbj, kblock, &
+        kdate1, keep, keepi2, kk3, kk4, kk5, kn, kstruc, l, ll, m1, md2, md2mm, mm, mwd, n, n1, nc, &
+        newmm, nf1, ni1, nic, niwindc, nj1, njc, njwindc, nn, nnf, nodexy
+      real :: a1, azim, bfricmax, big, c1, c2, c3, cc, cc1, cc2, ccc, conimod0, conimod1, conimod3, &
+        d1max, dcdmm, dd, depimod0, depimod1, depimod3, dindex, dsum, dsum1, dummy, dvarxxt, dvaryyt, &
+        f0, flat, fp, fp1, fspsum, hs0fp2, hs1, hs13nn, hsmax, hss, om, om51, ph0hz, qmesh, sdiff, &
+        slope, small, sum, sum1, sum2, summ, sumx, sumy, test, tide0, tide1, ts, wcx, wcy, wd1, wdir, &
+        wdx, wdy, ws1, wwd, x0p, xcc, y0p, ycc, ydis
       double precision edate, jdate, iwind_date, icur_date, ieta_date
       logical getfile,getfile1,getfile2,getfile3
       logical getfile6,getfile9,getfile10  
@@ -36,6 +49,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       INTEGER IOS  ! (IOS < 0) == END OF FILE; (IOS > 0) == IO ERROR
       INTEGER II,JJ,KK, INV
       integer numthreads,NTHR
+      integer :: omp_get_max_threads                 !OpenMP function, declared so its integer result is not read as an implicit real
       integer :: ispec,jspec                     !Loop indices used to reposition the input spectrum file
       integer, save :: nspecread = 0             !Number of spectra (header lines) read from the input spectrum file
       integer, save :: neofhit = 0               !Number of times the end of the input spectrum file was reached
@@ -5947,6 +5961,12 @@ contains
 !  when no solution and cg+u<0, sg=-1,....., are set
 !-----------------------------------------------------
       use prec_def     
+      implicit none
+
+      !Explicit types for names that were typed implicitly (same types as before)
+      integer :: i, icon
+      real :: akk, an, c1, cg, cqan, cusv, cw, d, eps, f, fp, g, om, q, rkd, sg, u, v, vlimit, ww, x, &
+        y
       real(ikind) k,kn
       g=9.806
       eps=1.0e-05
@@ -6669,6 +6689,11 @@ contains
 
 !*****************************************     
       real function erf_inline(x)
+      implicit none
+
+      !Explicit types for names that were typed implicitly (same types as before)
+      integer :: k
+      real :: dk, e, eps, fac, s, tol, x
 !Calculates the error function
 !used in wave breaking formulation of Alsina and Baldock (2007)
 !*****************************************
@@ -9397,6 +9422,8 @@ END SUBROUTINE SetPath_inline
 !********************************************************************************
       SUBROUTINE RUNNING_TIME_inline(TIME_BEGIN,TIME_END)
       use prec_def     
+      implicit none
+
       REAL(ikind) TIME_BEGIN,TIME_END,RTIME
       INTEGER HH,MM
 	  REAL(ikind) SS

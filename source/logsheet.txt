@@ -1,4 +1,4 @@
-== Version 5.4.8.1 (12/01/2026) ==
+== Version 5.4.8.1 (12/02/2026) ==
 * Integrated changes from Wu (Clarkson BAA)
 ** Implement sediment influx (Cohesive/Non-cohesive mixtures) on river boundary
 ** A few OpenMP directive improvements
@@ -21,6 +21,8 @@
 * (5.4.8.1) Fixed the option lookups for BED_LAYER_THICKNESS_INPUT, BED_COMPOSITION_INPUT, BOTTOM_FRICTION_INPUT and SLOPE_LIMITER, which read past the end of their option lists. An unrecognized value now stops with an error that names the card, and the NONE and DYNAMIC options are now recognized.
 * (5.4.8.1) A run that ends on an error now exits with a non-zero status so scripts can detect the failure. Non-consecutive node IDs in a 2dm mesh now give one warning instead of waiting for a key press.
 * (5.4.8.1) The dot products used by the GMRES solver (adbk and adak) now sum fixed blocks of 1024 elements in a fixed order, so results no longer depend on the number of OpenMP threads or on thread timing (the previous reduction clause combined partial sums in varying order). With the GMRES solver, results with 2 or more threads now match the 1-thread results exactly (tested on L08), and run time is unchanged. The BiCGSTAB and other solvers still use OpenMP reductions. Results differ slightly from earlier versions (solver-tolerance level).
+* (5.4.8.1) Bug fix: The eddy viscosity calculation (flow_eddyvis) adjusted the viscosity next to dry cells and at corner nodes in loops that update values in place, and the copy to the ghost cells before them ran on every OpenMP thread at once. With more than one thread, the viscosity near the boundary between threads, and so the solution, changed from run to run (by a few percent in the L08 test). These steps are now done by one thread in cell order, which gives the same results as a run with one thread.
+* (5.4.8.1) CMS-Wave: Added explicit type declarations for 171 names that were typed implicitly, and added IMPLICIT NONE to the four routines that lacked it. omp_get_max_threads is now declared as an integer function. It was an implicitly typed real function, so its integer result could be read incorrectly. Model results are unchanged by the declarations.
 
 == Version 5.4.7.3 (09/09/2026) ==
 * Change fractional dataset names from "Datasets/Fraction_01 (1)" to "Datasets/Fraction_S1_L1" for updates in SMS for sediment mapping for readability in the input files.

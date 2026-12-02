@@ -160,12 +160,19 @@
       endif
     end select
 
-!--- Copy to ghost cells at all forcing BC's -----------
-    call bndcopy2ghost(vis)
-    
 !--- Boundaries Near Dry Cells --------------
+    !The three loops below update the viscosity in place: each iteration reads the viscosity of 
+    !neighboring cells that other iterations may have already changed (or writes a ghost or dry cell 
+    !that is shared by several cells). The result therefore depends on the order of the cells, so 
+    !they must not be split between threads. Otherwise the viscosity near the thread boundaries, and 
+    !the solution, change from run to run. They are cheap, so one thread does them in cell order, 
+    !which gives the same result as a run with one thread.
+!$OMP SINGLE
+!--- Copy to ghost cells at all forcing BC's -----------
+    !This must be done by one thread. It writes the ghost cells, which the loops below read and write.
+    call bndcopy2ghost(vis)
+
     if(ncellpoly==0)then !Cartesian mesh
-!$OMP DO PRIVATE(i,k,kk,kkdf,nck,cidrym,vissum)    
       do i=1,ncells
         if(iwet(i)==1)then
           do k=1,ncface(i)
@@ -185,9 +192,7 @@
           enddo        
         endif
       enddo
-!$OMP END DO
     else !Polyhedral mesh
-!$OMP DO PRIVATE(i,k,nck)    
       do i=1,ncells
         if(iwet(i)==1)then
           do k=1,ncface(i)
@@ -198,11 +203,9 @@
           enddo        
         endif
       enddo
-!$OMP END DO
     endif
     
-!--- Corner wet nodes -----------------------
-!$OMP DO PRIVATE(i,k,nck,cidrym,vissum)   
+!--- Corner wet nodes (also order dependent, see above) -----------------------
     do i=1,ncells
       if(icorner(i)==1)then
         cidrym=0.0; vissum=0.0
@@ -214,7 +217,7 @@
         vis(i)=cviscon+vissum/(cidrym+small)
       endif
     enddo
-!$OMP END DO    
+!$OMP END SINGLE
 !$OMP END PARALLEL 
     
     call interp_scal_cell2face(vis,3,visk) !Interpolate viscosity to cell face, zero at wet/dry boundaries
