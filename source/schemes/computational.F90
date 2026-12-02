@@ -1979,8 +1979,11 @@
 
 !*****************************************************************************    
     function adbk(n,a,b) result(res)
-! dot product of two vectors with loop unrolling, arbitrary precision, and
-! and OpenMP parallelization (=a*b)
+! dot product of two vectors (=a*b) with OpenMP parallelization, arbitrary precision.
+!
+! The result does not depend on the number of threads or on thread timing:
+! the vectors are split into fixed blocks of blk elements, each block is summed
+! in order, and the block sums are added in order. 
 !
 !Variables and Notations:
 !  n: input integer for calculation limit
@@ -1988,11 +1991,6 @@
 !  b: input vector
 !
 ! originally written by Alex Sanchez, USACE-CHL
-! optimized version (Claude AI)
-!   Increased unrolling factor from 5 to 8 (Better for modern processors).
-!   Added early return condition
-!   Added chunk size for scheduling
-!   Improved OpenMP scheduling
 !*****************************************************************************
     use prec_def, only: ikind
     implicit none
@@ -2001,60 +1999,46 @@
     real(ikind),intent(in) :: a(*), b(*)
     real(ikind) :: res
     
-    integer :: i, m, chunk_size
-    real(ikind) :: temp 
+    integer,parameter :: blk = 1024
+    integer :: i, ib, nb, i1, i2
+    real(ikind) :: s
+    real(ikind) :: part((n+blk-1)/blk)
     
-    ! Early return for empty arrays
     if (n <= 0) then
       res = 0.0_ikind
       return
-    else if (n == 1) then
-      res = a(1) * b(1)
-      return
     endif
     
-    temp = 0.0_ikind      !Initialize
-    chunk_size = 8        !Set optimal chunk size for loop unrolling (8 is better than 5 for modern CPUS)   
-    m = mod(n,chunk_size)
-    if (m > 0) then
-      do i=1, m
-        temp = temp + a(i) * b(i)
+    nb = (n+blk-1)/blk
+!$OMP PARALLEL DO DEFAULT(NONE) SHARED(a,b,n,nb,part) PRIVATE(ib,i,i1,i2,s) SCHEDULE(static)
+    do ib = 1, nb
+      i1 = (ib-1)*blk + 1
+      i2 = min(n,ib*blk)
+      s = 0.0_ikind
+      do i = i1, i2
+        s = s + a(i)*b(i)
       enddo
-    endif
-    
-!$OMP PARALLEL DO DEFAULT(NONE) SHARED(a, b, n, m, chunk_size) PRIVATE(i) REDUCTION(+:temp) SCHEDULE(static)
-    ! Use OpenMP for parallel processing with improved directives
-    do i = m + 1, n, chunk_size
-      temp = temp + a(i)   * b(i)   &
-                  + a(i+1) * b(i+1) &
-                  + a(i+2) * b(i+2) &
-                  + a(i+3) * b(i+3) &
-                  + a(i+4) * b(i+4) &
-                  + a(i+5) * b(i+5) &
-                  + a(i+6) * b(i+6) &
-                  + a(i+7) * b(i+7)
-    enddo    
+      part(ib) = s
+    enddo
 !$OMP END PARALLEL DO
     
-    res = temp
+    res = 0.0_ikind
+    do ib = 1, nb
+      res = res + part(ib)
+    enddo
 
     end function adbk
 
 !*****************************************************************************    
     function adak(n,a) result(res)
-! dot product of two vectors with loop unrolling, arbitrary precision, and
-! and OpenMP parallelization
+! sum of squares of a vector (=a*a) with OpenMP parallelization, arbitrary precision.
+! The result does not depend on the number of threads (see adbk).
 !
 !Variables and Notations:
 !  n: input integer for calculation limit
 !  a: input vector
 !
 ! originally written by Alex Sanchez, USACE-CHL
-! optimized version (Claude AI)
-!   Increased unrolling factor from 7 to 8 (Using powers of 2 is better memory efficient).
-!   Added early return conditions
-!   Added chunk size for scheduling
-!   Improved OpenMP scheduling
 !*****************************************************************************
     use prec_def, only: ikind    
     implicit none
@@ -2063,43 +2047,33 @@
     real(ikind),intent(in) :: a(*)
     real(ikind) :: res
     
-    integer :: i, m, chunk
-    real(ikind) :: temp
+    integer,parameter :: blk = 1024
+    integer :: i, ib, nb, i1, i2
+    real(ikind) :: s
+    real(ikind) :: part((n+blk-1)/blk)
  
-    ! Early return for empty or singleton vectors
     if (n <= 0) then
       res = 0.0_ikind
       return
-    else if (n == 1) then
-      res = a(1)*a(1)
-      return
     endif
     
-    temp = 0.0_ikind  !Initialize
-    chunk = 256       !Determine optimal chunk size for system
-    m = mod(n,8)      !Handle non-multiple-of-8 elements
-    
-    if (m > 0) then
-      do i=1,m
-        temp = temp + a(i)*a(i)
+    nb = (n+blk-1)/blk
+!$OMP PARALLEL DO DEFAULT(NONE) SHARED(a,n,nb,part) PRIVATE(ib,i,i1,i2,s) SCHEDULE(static)
+    do ib = 1, nb
+      i1 = (ib-1)*blk + 1
+      i2 = min(n,ib*blk)
+      s = 0.0_ikind
+      do i = i1, i2
+        s = s + a(i)*a(i)
       enddo
-    endif
-    
- !$OMP PARALLEL DO PRIVATE(i) REDUCTION(+:temp) SCHEDULE(static,chunk)    
-    ! Process remaining elements with 8-way unrolling
-    do i=m+1,n,8
-      temp = temp + a(i)   * a(i)   &
-                  + a(i+1) * a(i+1) &
-                  + a(i+2) * a(i+2) &
-                  + a(i+3) * a(i+3) &
-                  + a(i+4) * a(i+4) &
-                  + a(i+5) * a(i+5) &
-                  + a(i+6) * a(i+6) &
-                  + a(i+7) * a(i+7)
-    enddo    
+      part(ib) = s
+    enddo
 !$OMP END PARALLEL DO
     
-    res = temp
+    res = 0.0_ikind
+    do ib = 1, nb
+      res = res + part(ib)
+    enddo
 
   end function adak
   

@@ -29,6 +29,7 @@ Changes
 * (5.4.8.1) Hot start no longer uses the Windows copy command to copy the initial condition file, so it also works on Linux. XMDF error messages now report the actual error code (the file was closed first, which reset it). Removed the missing quasi3d files from CMakeLists.txt.
 * (5.4.8.1) Fixed the option lookups for BED_LAYER_THICKNESS_INPUT, BED_COMPOSITION_INPUT, BOTTOM_FRICTION_INPUT and SLOPE_LIMITER, which read past the end of their option lists. An unrecognized value now stops with an error that names the card, and the NONE and DYNAMIC options are now recognized.
 * (5.4.8.1) A run that ends on an error now exits with a non-zero status so scripts can detect the failure. Non-consecutive node IDs in a 2dm mesh now give one warning instead of waiting for a key press.
+* (5.4.8.1) The dot products used by the GMRES solver (adbk and adak) now sum fixed blocks of 1024 elements in a fixed order, so results no longer depend on the number of OpenMP threads or on thread timing (the previous reduction clause combined partial sums in varying order). With the GMRES solver, results with 2 or more threads now match the 1-thread results exactly (tested on L08), and run time is unchanged. The BiCGSTAB and other solvers still use OpenMP reductions. Results differ slightly from earlier versions (solver-tolerance level).
 
 v5.4.7.3 (09 September 2026)
 -------------------------
