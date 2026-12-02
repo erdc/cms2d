@@ -120,8 +120,8 @@ developmental = .false.      !Change this to .false. for truly RELEASE code   me
     use hot_def,   only: coldstart
     use out_def,   only: write_sup,write_tecplot,write_ascii_input
     use steer_def, only: auto_steer
-    
     implicit none
+    
     integer :: i,k,narg,nlenwav,nlenflow,ncase,ierr,iloc
     character :: cardname*37,aext*10, answer,laext*10   !added variable to hold lowercase version of the extension for the case statement.
     character(len=200) :: astr,apath,aname

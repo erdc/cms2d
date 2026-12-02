@@ -42,16 +42,11 @@
     use flow_lib, only: number_wet_cells
     use met_def,  only: presconst, windconst, windvar, presvar, windsta, pressta, iwndlagr, rain_evap
     use solv_def, only: iconv
-    
-!#ifdef DEV_MODE
-!    use q3d_def
-!#endif
-
 #ifdef PROFILE
     use watch_lib
 #endif
-
     implicit none
+    
     integer :: i
 
 3   format('ntime=',i8,',  dt=',F8.3,', time=',1pe12.5,', Active Cells=',i0)
@@ -323,8 +318,8 @@
     use const_def, only: pi
     use prec_def,  only: ikind
     use wave_flowgrid_def, only: wavestrx,wavestry
-
     implicit none
+    
     integer :: i
     real(ikind):: fac1,fac2,val,gravdtimeinv,dtimeinv
     
@@ -413,8 +408,8 @@
     !use q3d_def
     use veg_def
 #endif
-
     implicit none
+    
     integer :: i,k
     real(ikind) :: ddk,densitinv,za,asum,apu,val,dvarx,dvary
     
@@ -565,8 +560,8 @@
     use diag_def
     use diag_lib
 #endif
-
     implicit none
+    
     integer :: i,j,k,ii,nck,jcn
     real(ikind) :: fk,fp,apuvolpf,sumuf,asum,apu
     real(ikind), parameter :: facskew = 0.2 !**********
@@ -764,6 +759,7 @@
     use diag_lib
     use prec_def
     implicit none
+    
     integer :: i,ii,j,k,nck,jcn,iriv,icsh
     real(ikind) :: val !,snode
     
@@ -1028,6 +1024,7 @@
     use der_lib
     use interp_lib, only: interp_scal_cell2face,interp_scal_cell2node,interp_scal_node2face
     implicit none
+    
     integer :: i,k
     !integer :: j,nck,jcn
     !real*4 :: pn(nnodes)
@@ -1092,6 +1089,7 @@
     use interp_lib, only: interp_scal_cell2face
     use diag_lib
     implicit none
+    
     integer :: i,k
 
     ntsch = 1
@@ -1207,6 +1205,7 @@
     use struct_def
     use wave_flowgrid_def
     implicit none
+    
     integer :: i,j,k,iwse,iriv,ibnd
     !integer :: nck
     real(ikind) :: qfluxchk,gravdtime,hold,dhre
@@ -1533,6 +1532,7 @@ di:   do i=1,ncells
     use diag_lib
     use prec_def
     implicit none
+    
     integer :: nhalf !iconv=0 - Divergent, iconv=1 - Continue, iconv=2 - Converged
     real(ikind) :: rmomuv1,rmomuv,rmommax
     !logical :: isnankind
@@ -1994,6 +1994,7 @@ di:   do i=1,ncells
     use solv_def, only: iconv
     use diag_lib
     implicit none
+    
     integer :: i,k,idunit
     logical :: isnankind
     
@@ -2057,6 +2058,7 @@ di:   do i=1,ncells
     use solv_def, only: iconv
     use diag_lib
     implicit none
+    
     integer :: i,k,idunit,neq
     logical :: isnankind,debug_write
     
@@ -2102,6 +2104,7 @@ di:   do i=1,ncells
     use flow_def, only: iwet,vis,h,dux,duy,dvx,dvy,su,sv
     use der_def
     implicit none
+    
     integer :: i,k,nck
     real(ikind) :: vhux(ncellsD),vhvx(ncellsD)
     real(ikind) :: vhuy(ncellsD),vhvy(ncellsD)
@@ -2168,6 +2171,7 @@ di:   do i=1,ncells
     use prec_def
     use size_def, only: ncells,ncellsD
     implicit none
+    
     integer :: i
     real(ikind) :: volerr(ncellsD),deta
     
@@ -2216,6 +2220,7 @@ di:   do i=1,ncells
     use diag_def
     use diag_lib
     implicit none
+    
     integer :: i,j,k,ibnd,nck
     real(ikind) :: dhrain,dhevap,volH2O,vel
     real(ikind) :: volH2Ostg,volH2Obnd,volH2Oflux,volH2Orain,volH2Oevap
@@ -2335,6 +2340,7 @@ di:   do i=1,ncells
     use met_def, only: rain_time,rf_unit         !06/28/2016
     use sal_def, only: saltrans,sal,sal1         !06/28/2016
     implicit none
+    
     integer :: i
     real(ikind) :: dpre,dpre_evap,hold
     

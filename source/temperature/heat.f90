@@ -157,6 +157,7 @@
     use heat_def
     use comvarbl, only: mpfile,flowpath
     implicit none
+    
     integer :: K,ierr
     integer :: ii,ntimes
     character(len=32) :: cardname
@@ -216,6 +217,7 @@ d1: do k=1,10
     use heat_def
     use prec_def
     implicit none
+    
     integer :: i
     type(heat_driver), allocatable :: heat_temp(:)    
     
@@ -253,6 +255,7 @@ d1: do k=1,10
     use heat_def
     use diag_def, only: dgunit,dgfile
     implicit none
+    
     integer :: i,iunit(2)
 
 787 format(' ',A,T40,A)
@@ -299,8 +302,8 @@ d1: do k=1,10
     use in_xmdf_lib, only: readscalh5
 #endif   
     use in_lib, only: readscalTxt
-    
     implicit none
+    
     character(len=10) :: aext
     integer :: ierr,i,j,iheat
 
@@ -381,6 +384,7 @@ d1: do k=1,10
     use diag_lib
     use prec_def   
     implicit none
+    
     integer :: i,j,k,iterheat
     real(ikind) :: tempxyz(10000,3),azimuth_r,cosang,sinang
     real(ikind) :: x_global,y_global,sumdis,sumheat,factobs,distobs2
@@ -502,6 +506,7 @@ d1: do k=1,10
     use size_def
     !use struct_def
     implicit none  
+    
     integer :: iterheat, i
     real(ikind) :: tempheat(ncellsD)
 
@@ -597,6 +602,7 @@ d1: do k=1,10
     use flow_def, only: acoef,su,sp
     use heat_def
     implicit none
+    
     integer :: i,k
     
     do i=1,ncells
@@ -622,6 +628,7 @@ d1: do k=1,10
     use comvarbl
     use heat_def
     implicit none
+    
     integer :: i,j,k,iht
 
 !   Dry nodes
@@ -680,6 +687,7 @@ d1: do k=1,10
     use comp_lib
     use prec_def
     implicit none
+    
     integer :: i,k
     real(ikind):: ddk,val,fac1,fac2,dtimeinv,schmidtheatinv
     
@@ -738,6 +746,7 @@ d1: do k=1,10
     use diag_def, only: dgfile,dgunit
     use prec_def
     implicit none
+    
     integer :: i,idheatmax,idheatmax2,idheatmin,idheatmin2,nwet
     real(ikind) :: heatmax,heatmax2,heatmin,heatmin2,heatavg
     

@@ -153,6 +153,7 @@
     use sal_def
     use comvarbl, only: mpfile,flowpath
     implicit none
+    
     integer :: K,ierr
     character(len=32) :: cardname
     logical :: foundcard
@@ -201,6 +202,7 @@ d1: do k=1,10
     use comvarbl, only: mpfile,flowpath
     use prec_def
     implicit none
+    
     !Input/Output
     integer,intent(inout) :: isaltype
     character(len=*),intent(inout) :: salfile,salpath
@@ -255,6 +257,7 @@ d1: do k=1,10
     use sal_def
     use prec_def
     implicit none
+    
     integer :: i
     type(sal_driver), allocatable :: sal_temp(:)    
     
@@ -292,6 +295,7 @@ d1: do k=1,10
     use sal_def
     use diag_def, only: dgunit,dgfile
     implicit none
+    
     integer :: i,iunit(2)
 
 787 format(' ',A,T40,A)
@@ -338,8 +342,8 @@ d1: do k=1,10
     use in_xmdf_lib, only: readscalh5
 #endif   
     use in_lib, only: readscalTxt
-    
     implicit none
+    
     character(len=10):: aext
     integer :: ierr,i,j,isal
 
@@ -413,6 +417,7 @@ d1: do k=1,10
     use diag_lib
     use prec_def   
     implicit none
+    
     integer :: i,j,k,itersal
     real(ikind) :: tempxyz(10000,3),azimuth_r,cosang,sinang
     real(ikind) :: x_global,y_global,sumdis,sumsal,factobs,distobs2
@@ -539,8 +544,8 @@ d1: do k=1,10
     use out_lib, only: writescalh5
 #endif
 !!
-    
     implicit none  
+    
     integer :: itersal, nn, i
     logical, save :: IC_written = .false.
     character(len=200) :: apath
@@ -639,6 +644,7 @@ d1: do k=1,10
     use flow_def, only: acoef,su,sp
     use sal_def
     implicit none
+    
     integer :: i,k
     
     do i=1,ncells
@@ -664,6 +670,7 @@ d1: do k=1,10
     use comvarbl
     use sal_def
     implicit none
+    
     integer :: i,j,k,isal
 
 !   Dry nodes
@@ -722,6 +729,7 @@ d1: do k=1,10
     use comp_lib
     use prec_def
     implicit none
+    
     integer :: i,k
     real(ikind):: ddk,val,fac1,fac2,dtimeinv,schmidtsalinv
     
@@ -780,6 +788,7 @@ d1: do k=1,10
     use diag_def, only: dgfile,dgunit
     use prec_def
     implicit none
+    
     integer :: i,idsalmax,idsalmax2,idsalmin,idsalmin2,nwet
     real(ikind) :: salmax,salmax2,salmin,salmin2,salavg
     

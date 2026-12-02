@@ -2442,8 +2442,8 @@
        subroutine copy2bnd(ibnd, ibndtype, nbndcells, ibndcells, jbndfaces, idnum)
 !******************************************************************************
           use bnd_def, only: bnd_str
-
           implicit none
+          
           integer, intent(inout) :: ibnd
           integer, intent(in) :: ibndtype, nbndcells, idnum
           integer, intent(in), dimension(nbndcells) :: ibndcells, jbndfaces
@@ -2479,8 +2479,8 @@
        use prec_def, only: ikind
        use met_def, only: wndspeed, wnddirection
        use tool_def, only: vstrlz
-
        implicit none
+       
        integer :: iyrpar, imopar, idaypar, ihrpar, iminpar, isecpar, ibnd
        integer :: i, j, k, iunit(2), iriv, iwse, icsh, ntc, nbndcells, idpar, kunit
        integer, allocatable :: ibndcells(:)
@@ -3039,8 +3039,8 @@
        use IFPORT
 #endif
        use diag_lib, only: diag_print_error
-
        implicit none
+       
        integer            :: i, ival, velunit, dirunit
        character(len=100) :: windvelfile, winddirfile, astring, astring2, astring3, aname, apath, indirpath
        character(len=10)  :: aext
@@ -3110,8 +3110,8 @@
        use geo_def, only: lat, lon
        use out_lib, only: writescalTxt, writevecTxt
        use in_xmdf_lib, only: readscalh5, readvech5
-
        implicit none
+       
        integer :: i, j, ibegin, iend, ierr
        character(len=200) :: apath, aname, astring, dsetname, indirpath
        character(len=10) :: aext
@@ -3329,8 +3329,8 @@
 #ifdef DIAG_MODE
        use diag_lib, only: diag_print_error
 #endif
-
        implicit none
+       
        integer :: i, k, iriv, im, iwse, icsh, nck
        real(ikind) :: delta, upar, vpar, uvpar, z0wall, uvnorm, val, ddk
 
@@ -3501,8 +3501,8 @@
        use bnd_def, only: nhstr, nthstr, nmhstr, nmhvstr, nqstr, ncsstr, nnhstr, nnhvstr, nnthstr, nnthvstr, nbndstr
        use bnd_def, only: h_str, th_str, mh_str, mhv_str, q_str, cs_str, nh_str, nhv_str, nth_str, nthv_str, bnd_str, w_str
        use prec_def, only: ikind
-
        implicit none
+       
        integer :: i, j, k, kk, sumwet, nck, iriv, iwse, icsh, kkdf
        real(ikind) :: aploc, acoefik
 
@@ -3656,8 +3656,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use flow_def
        use bnd_def
        use prec_def, only: ikind
-
        implicit none
+       
        integer :: i, j, k, kk, sumwet, nck, iriv, iwse, icsh, kkdf
        real(ikind) :: aploc, acoefik
 
@@ -3775,8 +3775,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use flow_def, only: h, eta
        use bnd_def, only: nhstr, nthstr, nmhstr, nmhvstr, nqstr, ncsstr, nnhstr, nnhvstr, nnthstr, nnthvstr, nbndstr
        use bnd_def, only: h_str, th_str, mh_str, mhv_str, q_str, cs_str, nh_str, nhv_str, nth_str, nthv_str, bnd_str, w_str
-
        implicit none
+       
        integer :: i, j, k, iwse, iriv, nck
 
 !--- River BC (Type 1=Q) --------------------------------------------
@@ -3890,8 +3890,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use geo_def, only: x
        use met_def, only: windconst, windvar, tauwx, tauwindx
        use prec_def, only: ikind
-
        implicit none
+       
        integer, intent(in) :: i, i1
        real(ikind):: wsesetupx
 
@@ -3915,8 +3915,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use flow_def, only: h, gravinv
        use geo_def, only: y
        use prec_def, only: ikind
-
        implicit none
+       
        integer, intent(in) :: i, i1
        real(ikind) :: wsesetupy
 
@@ -3951,8 +3951,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use prec_def, only: ikind
        !use q3d_def, only: q3d, q3d_to_flow, f3dxx, f3dxy, f3dyy
        use wave_flowgrid_def, only: wavestrx, worbrep, wper, wlen, wunitx
-
        implicit none
+       
        integer, intent(in) :: i
        real(ikind) :: fx, taustr, za, dvarx, dvary
 
@@ -4009,8 +4009,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use prec_def, only: ikind
        !use q3d_def, only: q3d, q3d_to_flow, f3dxx, f3dxy, f3dyy
        use wave_flowgrid_def, only: wavestry, worbrep, wper, wlen, wunity
-
        implicit none
+       
        integer, intent(in) :: i
        real(ikind) :: fy, za, taustr, dvarx, dvary
 
@@ -4065,8 +4065,8 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use bnd_def, only: nparsim, parsim
        use plagr_lib, only: plagr_eval, plagr_fit
        use prec_def, only: ikind
-
        implicit none
+       
        integer :: j, k, iriv, iwse, np, ipar, idpar
        real(ikind) :: wsebnd, stagebnd !,wsemax,wsemin
        integer, parameter :: nb = 4 !>=nti+1
@@ -4281,8 +4281,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
        use diag_def, only: msg2, msg3, msg4
        use diag_lib, only: diag_print_error, diag_print_warning
        use prec_def, only: ikind
-
        implicit none
+       
        integer :: i, j, k, iriv, nck, jcn
        real(ikind) :: sumw, val, cosang, sinang, qnorm, qfluxchk
 
@@ -4370,8 +4370,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
 #endif
        use bnd_def, only: nqstr, ncsstr, q_str, cs_str
        use diag_lib, only: diag_print_error
-
        implicit none
+       
        integer :: iriv, icsh
 #ifdef DIAG_MODE
        integer :: i, k
@@ -4421,8 +4421,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
        use geo_def, only: cell2cell
        use bnd_def, only: nbndstr, bnd_str
        use prec_def, only: ikind
-
        implicit none
+       
        integer :: i, j, k, ibnd
        real(ikind) :: val(ncellsD)
 
@@ -4452,8 +4452,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
        use const_def, only: small
        use prec_def, only: ikind
        use wave_flowgrid_def, only: worb, worbrep, wper, wang
-
        implicit none
+       
        integer :: i, k, kk, im, im1, icsh, nck
        integer :: iterxsh, idw, iup
        real(ikind) :: relaxcsh, relaxcsh1, cfuwc, fric_bed
@@ -4585,8 +4585,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
        use flow_def, only: p, gravinv
        use bnd_def, only: ncsstr, cs_str
        use prec_def, only: ikind
-
        implicit none
+       
        integer :: icsh, i, i1, k, im, im1, nck
        real(ikind) :: wsesetupx, wsesetupy
        do icsh = 1, nCSstr
@@ -4625,8 +4625,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
 !*********************************************************************
        use geo_def, only: rx, ry
        use prec_def, only: ikind
-
        implicit none
+       
        !Input/Output
        integer, intent(in)      :: nbndcells         !Boundary cells
        integer, intent(in)      :: icells(nbndcells) !Boundary cell id's
@@ -4690,6 +4690,7 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
     subroutine bndpath2id(apath, id)
 !*********************************************************
        implicit none
+       
        integer :: i, j, nn, ierr
        integer, intent(out) :: id
        character(len=*), intent(in) :: apath
@@ -4744,8 +4745,8 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
 !*************************************************************************
        use geo_def, only: ds, cell2cell, llec2llec, fnx, fny
        use flow_def, only: flux, iwet, u, v, h, hk
-
        implicit none
+       
        !Input/Output
        integer, intent(in) :: nbndcells
        integer, intent(in) :: icells(nbndcells), kfaces(nbndcells)

@@ -41,6 +41,7 @@ contains
 ! Calculates a matrix coefficient for no advection-diffusion
 !************************************************************
     implicit none
+    
     real(ikind),intent(in) :: dk,fk
     real(ikind) :: acoefik,rdum
     
@@ -56,6 +57,7 @@ contains
 ! Upwind advection-diffusion scheme
 !**************************************************
     implicit none
+    
     real(ikind),intent(in) :: dk,fk
     real(ikind) :: acoefik
     
@@ -69,6 +71,7 @@ contains
 ! Hybrid advection-diffusion scheme
 !**************************************************
     implicit none
+    
     real(ikind),intent(in) :: dk,fk
     real(ikind) :: peck,acoefik
     
@@ -83,6 +86,7 @@ contains
 ! Power-Law advection-diffusion scheme
 !*****************************************************
     implicit none
+    
     real(ikind),intent(in) :: dk,fk
     real(ikind) :: peck,acoefik,absfk
     
@@ -98,6 +102,7 @@ contains
 ! Exponential advection scheme
 !********************************************************
     implicit none
+    
     real(ikind),intent(in) :: dk,fk
     real(ikind) :: peck,acoefik,absfk
     
@@ -118,6 +123,7 @@ contains
 !     Numerical Methods in Fluids, 31, 431–449.
 !*************************************************************
     implicit none
+    
     real(ikind),intent(in) :: phin
     real(ikind) :: gamma
     
@@ -141,6 +147,7 @@ contains
 !     Journal for Numerical Methods in Fluids, 41, 47–75.
 !**********************************************************
     implicit none
+    
     real(ikind),intent(in) :: phin
     real(ikind) :: gamma
     
@@ -166,6 +173,7 @@ contains
 !     Dynamics Conference, Anaheim, California, U.S.A.
 !*******************************************************
     implicit none
+    
     real(ikind),intent(in) :: phin
     real(ikind) :: gamma
     
@@ -190,6 +198,7 @@ contains
 !    Numerical Heat Transfer, Part B, 43, 19–41.
 !********************************************************************
     implicit none
+    
     real(ikind),intent(in) :: phin
     real(ikind) :: gamma
     
@@ -215,6 +224,7 @@ contains
 !     Ann. Rev. Fluid Mech., 18, p337.
 !*****************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: phi
     
@@ -230,6 +240,7 @@ contains
 !     Ann. Rev. Fluid Mech., 18, p337.
 !*****************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -246,6 +257,7 @@ contains
 !     Proc. AIAA 6th Computational Fluid Dynamics Conference, pp 363–73.
 !*****************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -262,6 +274,7 @@ contains
 !     combined in a second order scheme. J. Comp. Phys., 14, p361-70.
 !*********************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi,absr
     
@@ -279,6 +292,7 @@ contains
 !     Chalmers Univ. of Tech., Goteborg, Sweden.
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -297,6 +311,7 @@ contains
 ! application of bounded higher-order convection schemes, VKI Preprint 1995-21.
 !********************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -311,6 +326,7 @@ contains
 ! application of bounded higher-order convection schemes, VKI Preprint 1995-21.
 !********************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -325,6 +341,7 @@ contains
 ! application of bounded higher-order convection schemes, VKI Preprint 1995-21.
 !********************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -340,6 +357,7 @@ contains
 ! Ed. C.B.Vreugdenhil & B.Koren, Vieweg, Braunschweig, p117.
 !************************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -354,6 +372,7 @@ contains
 ! of computational methods in cosmic gas dynamics, Astron. Astrophysics, 108, p76.
 !************************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -369,6 +388,7 @@ contains
 ! Int. J. Num. Meth. Fluids, 8, p617.
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: r
     real(ikind) :: psi
     
@@ -381,6 +401,7 @@ contains
 ! Minmod limited slope
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: s1,s2
     real(ikind) :: s
     
@@ -415,6 +436,7 @@ contains
 ! Fromm limited slope
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: s1,s2
     real(ikind) :: s
     
@@ -427,6 +449,7 @@ contains
 ! Van Leer limited slope
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: s1,s2
     real(ikind) :: s
     
@@ -443,6 +466,7 @@ contains
 ! Van Albada limited slope
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: s1,s2
     real(ikind), parameter :: eps=1.0e-15
     real(ikind) :: s
@@ -456,6 +480,7 @@ contains
 ! Double Minmod limited slope
 !*************************************************************************
     implicit none
+    
     real(ikind),intent(in) :: s1,s2
     real(ikind) :: s,a,b,c
         
@@ -485,7 +510,7 @@ contains
 !*************************************************************
     use flow_def, only: hdry,grav
     implicit none
-
+    
     !Input
     real(ikind),intent(in) :: hl,hr,el,er,ul,ur,vl,vr,cn,sn
 
@@ -582,6 +607,7 @@ contains
 !********************************************************
   use flow_def, only: hmin,grav
     implicit none
+    
   !Input
     real(ikind),intent(in) :: hl,hr,el,er,ul,ur,vl,vr,cn,sn
   !Output
@@ -685,6 +711,7 @@ contains
 !****************************************************
     use flow_def, only: grav                  !hmin  is never used, commented out   MEB  01/26/2022
     implicit none
+    
     !Input
     real(ikind),intent(in) :: hl,hr,el,er,ul,ur,vl,vr,cn,sn
     !Output

@@ -17,6 +17,7 @@
     use const_def, only: small
     use prec_def
     implicit none
+    
     integer :: i,j,k,ii,nck,jcn
     real(ikind) :: fk,fp,apuvolpf,Huf,Hvf,dpf
     
@@ -187,6 +188,7 @@
     use const_def, only: small
     use prec_def
     implicit none
+    
     integer :: i,j,k,ii,nck,jcn
     real(ikind) :: fk,fp,apuvolpf,Huf,Hvf,dpf,dpfi
     
@@ -376,6 +378,7 @@
     use const_def, only: small
     use prec_def
     implicit none
+    
     integer :: i,j,k,nck
     real(ikind) :: fk,fp,apuvolpf,Huf,Hvf
     
@@ -427,6 +430,7 @@
     use const_def, only: small
     use prec_def
     implicit none
+    
     integer :: i,j,k,nck
     real(ikind) :: fk,fp,apuvolpf,Huf,Hvf,dpf
     

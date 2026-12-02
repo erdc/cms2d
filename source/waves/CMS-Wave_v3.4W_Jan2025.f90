@@ -3958,6 +3958,7 @@ contains
       use wave_def, only: NF,MD,JGMX,HS0,PRD,IBND,DX,DY,DXX,DMESH,WCC,HSB,HSG,DCD,  &
                           DVARX,SI,SIMAX,SJJ,DSFD,DMNJ,SLF,imd,cflat
       implicit none       !Added by Wu 2025_Jan
+      
       integer :: MM,NN,JJ,mmdcd,m1
       real(ikind) ::  dcdmm,c1
       
@@ -4061,6 +4062,7 @@ contains
       use wave_def, only: istruc4,jstruc4,dstruc4,kstruc4,k4 
       use wave_def, only: sw13,sa13,tw13,ta13,dw13,da13,iplane,cflat     
       implicit none       !Added by Wu 2025_Jan
+      
       integer ikap
       integer i,j,k,l,leap,mm,mm1,nn,kkpeak,ipeak,i1,iii,jop,nn13
       integer j1,m2,n1,n2,ic,ic1,ic2,i3,nbig,jk,jc,ni2,inv
@@ -5468,6 +5470,7 @@ contains
       use wave_def, only: akap,imd,isolv,NF,MD,MDD,JGMX,ICHOICE,ws,IBACK
       use wave_def, only: FCN,DCM,IJB,SCP,SI,SJ,DF,sgma0,sgma1,d1       !Dynamic allocation by Wu, 2025-Jan     
       implicit none
+      
       integer II,IKAP
       integer IFC,k,JCP,JJ,JJB,JB,JE,MM,JJSI,large,md1,md4
       integer NMX,JBE,mb,me,MARK
@@ -5783,6 +5786,7 @@ contains
       use prec_def     
       use wave_def, only: pai2,imd,md,d1,u1,v1,sgma0,sgma1,fcn,dcm,wk2   !Dynamic allocation by Wu, 2025-Jan      
       implicit none           !Added by Wu 2025_Jan
+      
       integer ii,jb,je,nn
       integer jj,mm,i1
       real(ikind) om,depm,um,vm,cw,cg,sig,akk
@@ -5844,6 +5848,7 @@ contains
       use wave_def, only: md,ICK3,ICK4,TP,DVARX,DVARY,dcm,pai2,imd,depmax0,  &     !Dynamic allocation by Wu, 2025-Jan
                       ijb,dep,d1,cwk,cgk,DEPM,DMNJ,SLF,wlmn,cmn,sigm,u,v,u1,v1,t13     
       implicit none           !Added by Wu 2025_Jan
+      
       integer ii,jb,je,i1,mm,jj,jjb,jje,jj1,jjb1
       real(ikind) fc,g,om,cw,cg,sig,akk
       real(ikind) dep11,u11,v11,dep12,u12,v12,dep21,u21,v21,dep22,u22,v22
@@ -6045,6 +6050,7 @@ contains
                           AA,IA,B,DCM,IWVBK,d1,u,v, u1,v1, u10,v10,      &
                           cosa,sina,bfric,amud,ix1,H13,T13,g,iview         !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer II,JB,JE,NMX,IFC,IKAP,JMESH,NN,M,N,jgrav,jm,JJ
       integer nln,JBV,J1,II1,JBM,JJM,KK,na2,na3
       real(ikind) FC,DFC,g2,om,om2,om4,om8,om5,om2g,om35,wss,winp1,deca1
@@ -6580,6 +6586,7 @@ contains
       USE global_inline, ONLY: gamma_bj78                    !added MEB 10/19/2021
       use wave_def, only: IBK,HSB,DEPM,SLF,wlmn,sigm,PAI2    !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer JBV,II,JM,JJ
       real(ikind) CAB,om,slj,gama,alfabj,H13,hrms,dep,wnk,sig,hmax,B,Q0,Qb,B2,EQ0,Dab    
 
@@ -6651,6 +6658,7 @@ contains
       USE GLOBAL_inline, ONLY: JGPX
       use wave_def, only: IBK,HSB,DEPM,wlmn,sigm,PAI2,IBR    !Dynamic allocation by Wu, 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer JBV,II,JM,JJ,i,j,j2,ijbr
       real(ikind) CAB,wnk,y2,y,Hmax,fp,Hrms,R,Qb,Db
       real(ikind) :: erf_inline          !Function                       
@@ -6737,6 +6745,7 @@ contains
       USE GLOBAL_inline, ONLY: A
       use wave_def, only: TP,DXX,IBK,WL0,HSB,DEPM,SLF,cmn,PAI    !!Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer JBV,II,JM,JJ
       real(ikind) CAB,um,vm,fc,ced,slj,ALF,g,qstar,ed,SL43,TANB,EXD,HB
       real(ikind) DLHB,H13,X1,X2,PR1,PX1,PR2,PX2
@@ -6841,6 +6850,7 @@ contains
       use prec_def     
       use wave_def, only: IBK,HSB,DEPM,SLF,wlmn,sigm,PAI2      !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer JBV,II,JM,JJ
       real(ikind) CAB,slj,g,gama,beta,H13,hrms,dep,wnk,sig,tkh,ab,dab1,dab2,dab3,dab      
 
@@ -6894,6 +6904,7 @@ contains
       use prec_def     
       use wave_def, only: DXX,IBK,HSB,DEPM,SLF,wlmn,cmn    !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer JBV,II,JM,JJ
       real(ikind) CAB,fc,gmh,ALF,SLJ,gm,HB,DLHB,H13,X1,X2,PX1,PR1,PX2,PR2    
 
@@ -6946,6 +6957,7 @@ contains
 !  ****   FINDING REFLECTION COEFF. CALLED BY SETAB
       use wave_def, only: KRMX,KR,RK      !Dynamic allocation by Wu, 2024-11
       implicit none           !Added by Wu 2025_Jan
+      
       integer II,JJ,K
 	  
       K=1
@@ -6968,6 +6980,7 @@ contains
 !  ****   FINDING structure angle CALLED BY SETAB
       use wave_def, only: KRMX,KR,yangl    !Dynamic allocation by Wu, 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer II,JJ,K
 	  
       K=1
@@ -6991,6 +7004,7 @@ contains
       USE GLOBAL_INLINE, ONLY: MPMX
       use wave_def, only: MD,ws,DMESH,SCP,AA,IA,B,X,imd    !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer II,JB,JE,MX,NMX,MARK
       integer LIM,JUDG,I,ICC,IP,K,J,M
       real(ikind) DLTA,ws1000,XXMAX,CA,XX,ABXX,XLIM,XMAX,S,VAA,PPX,PX
@@ -8951,6 +8965,7 @@ END SUBROUTINE SetPath_inline
       USE GLOBAL_INLINE, ONLY: IPMX,JPMX
       use wave_def, only: cosa,sina,d1,wk2,NF,MD,JGMX,SI,FCN,ex,ey,PAI2,imd,iplane   !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer i,j,l,k
       real(ikind) sumxx,sumyy,d1ij,cc,tkd,fns
       
@@ -9016,6 +9031,7 @@ END SUBROUTINE SetPath_inline
       use wave_def, only: d1,wk2,MD,JGMX,KPEAK,DTH,ex,ey,HPAI,  &     !Dynamic allocation by Wu 2025-Jan
                           imd,DMNJ,H13,T13,iplane
       implicit none           !Added by Wu 2025_Jan
+      
       integer i,j,ipeak
       real(ikind) cgpeak,d1ij,cc,wkpeak,tkd
 
@@ -9074,6 +9090,7 @@ END SUBROUTINE SetPath_inline
       USE GLOBAL_INLINE, ONLY: IPMX,JPMX
       use wave_def, only: IMAX,JMAX,IGMX,JGMX,DVARX,DVARY,DISS,ex,ey,g,iplane   !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer i,j,ni1,nj1
       real(ikind) dx2,dx2ni,dy2,dy2nj
 
@@ -9154,6 +9171,7 @@ END SUBROUTINE SetPath_inline
       use prec_def     
       use wave_def, only: sxx,sxy,syy,cosa,sina,d1,wk2,NF,MD,JGMX,IBACK,SI,imd  !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer i,j,nj1,l,k
       real(ikind) g,sumxx,sumyy,sumxy,d1ij,cc,tkd,fns
       
@@ -9210,6 +9228,7 @@ END SUBROUTINE SetPath_inline
                           IMAX,JMAX,IGMX,JGMX,HS0,DVARX,DVARY,H13,T13,DMN,    &
                           IBR,DISS,PAI2,RAD,IBREAK,g,iplane,iroll          !Dynamic allocation by Wu 2025-Jan  
       implicit none           !Added by Wu 2025_Jan
+      
       integer i,j,ni1,nj1,i1,iadd1,isub1,jadd1,jsub1
       real(ikind) br,ceff,wkpeak,c1,dy2,cyij1,cyijp1,DcySrDy,Dr,Dw,Wij
       real(ikind) cxij,cxi1j,dx2,dx2ni,dy2nj,cc,ss,sdis,ssc,cc1
@@ -9449,6 +9468,7 @@ END SUBROUTINE SetPath_inline
       USE GLOBAL_INLINE, ONLY: MPMX
       use wave_def, only: MD,ws,DMESH,SCP,AA,IA,B,X,imd     !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer II,JB,JE,NMX,MARK,MX
       integer I,J,M,LIM,JUDG,ICC,IO,IP,I0
       real(ikind) DLTA,ws1000,XXMAX,ABXX,XLIM,XMAX,PPX,PX,XX,S
@@ -9565,6 +9585,7 @@ END SUBROUTINE SetPath_inline
       USE GLOBAL_INLINE, ONLY: MPD,JPMX
       use wave_def, only: MD,DMESH,SCP,AA,IA,B,imd       !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
+      
       integer II,JB,JE,NMX,MARK
       integer J,M,LIM,MX,JUDG,Iter
       real(ikind) DLTA,XMAX,TERM1,TERM,PPX
@@ -9715,9 +9736,9 @@ END SUBROUTINE SetPath_inline
     use global_inline, only: gamma_bj78, suppress_obs
     use wave_def, only: akap,iprpp,nonln,igrav,isolv,ixmdf,iproc,imud,iwnd,    &
                         KOUT,IJSP,IRS,IBREAK,ICUR,IWET,IBND,ibf,iark,iarkr,    &
-                        bf,ark,arkr,IWVBK,iview,irunup,iroll,nest,inest,jnest 
-                                                                         !Dynamic allocation by Wu, 2025-Jan
+                        bf,ark,arkr,IWVBK,iview,irunup,iroll,nest,inest,jnest    !Dynamic allocation by Wu, 2025-Jan
     implicit none           !Added by Wu 2025_Jan
+    
     integer nn
     
     character(len=*),intent(inout) :: aCard

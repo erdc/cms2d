@@ -27,7 +27,6 @@
     use flow_def, only: hmin, hdry, hdry1, hdry2, ponding, narrowchannels, icoriolisplane, fcoriolis, crossdiff, mturbul
     use flow_def, only: cvismax, cviscon, cvisbot, cvishor, cviswav, cviswavbrk, waveflux, volcor, flowvolbal
     use prec_def, only: ikind
-    
     implicit none
 
     !Gravity
@@ -607,7 +606,6 @@
     use der_def,    only: nder
     use time_lib,   only: ramp_func
     use sed_def,    only: scalemorph_rampdur, scalemorph_ramp, scalemorph_orig, scalemorph
-    
     implicit none
     
     integer :: iter    !omp_get_num_threads
@@ -847,7 +845,6 @@
     use prec_def, only: ikind
     use size_def, only: ncells, ncellsd, nmaxfaces
     use comvarbl, only: ntsch,nfsch,pred_corr,norder
-    
     implicit none
   
     !State
@@ -994,7 +991,6 @@
 !***************************************************
     use flow_def
     use comvarbl
-    
     implicit none
     
     deallocate(iwet,iwet1)
@@ -1061,8 +1057,8 @@
     use rol_def,  only: rolflux
     use cms_def,  only: noptset
     use tool_def, only: vstrlz
-    
     implicit none
+    
     integer :: i,iunit(2), tdays, thours
 
 111  format(' ',A)
@@ -1245,8 +1241,8 @@
     use interp_def, only: fintp
     use comvarbl,   only: dtime,pred_corr
     use const_def,  only: small
-
     implicit none
+    
     integer :: i,j,k,kk,ksum,nck,iflagdry   !ibnd
     integer :: jcn,iwetface,iwetface1
     integer :: kew,keww,kns,knss,knns,keew,ndrysum,nsumi,nddryswitch
@@ -1550,8 +1546,8 @@
     use comvarbl,   only: dtime,pred_corr
     use const_def,  only: small
     use size_def,   only: ncells, ncellsd, ncellpoly
-    
     implicit none
+    
     integer :: i,j,k,kk,ksum,nck,ibnd
     integer :: jcn,iwetface,iwetface1
     integer :: kew,keww,kns,knss,knns,keew,ndrysum,nsumi,nddryswitch
@@ -1807,8 +1803,8 @@
     use size_def, only: ncellsD,ncells
     use geo_def,  only: ncface,cell2cell
     use flow_def, only: iwet
-    
     implicit none
+    
     integer :: i,j,k,ibnd,nck,npond
     integer :: ipond(ncellsD)
 
@@ -1878,6 +1874,7 @@
     use flow_def,   only: iwet,flux,u,v,hk
     use prec_def,   only: ikind
     implicit none
+    
     integer :: i,j,k,nck
     real(ikind) :: uni,unk
 
@@ -1913,8 +1910,8 @@
     use flow_def, only: u,v,p,h,iwet,gravinv,grav
     use comvarbl, only: uxtrm,vxtrm,pxtrm,crmax,idu,idv,idp,idcr,nthr,nfsch,dtime
     use prec_def, only: ikind
-    
     implicit none
+    
     integer :: i,iprintstat,ierr
 !    integer :: iugradmax,ivgradmax,ietagradmax
 !    real(ikind) :: ugradmax,vgradmax,etagradmax

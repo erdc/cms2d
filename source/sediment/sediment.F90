@@ -38,7 +38,6 @@
     use comvarbl, only: isExplicit
     use EXP_Global_def,    only: a0, thetac
     use EXP_transport_def, only: rate_avalanche
-
     implicit none
     
     integer :: i
@@ -242,8 +241,8 @@
     use bnd_def,  only: nQstr        !added by Wu, 2026-3-26
     use EXP_Global_def,    only: isedform, dtsed, dtmorph, a0, thetac
     use EXP_transport_def, only: rate_avalanche
-    
     implicit none
+    
     integer :: i,j,ks,ipr,ndiamlim,nn,ierr,iriv,ised
     integer :: iQseg, nQsegtemp   !Added by Wu 5/14/2026
     character(len=37) :: cardname,cdum    
@@ -1245,6 +1244,7 @@
     use diag_lib
     use prec_def
     implicit none
+    
     integer :: ii,ks,ierr,iswap(1),iswap2
     character(len=37)  :: cardname,cdum
     character(len=200) :: aline
@@ -1388,6 +1388,7 @@ d1: do ii=1,10
 !**************************************************    
     use sed_def, only: sedclass,sed_size_class,nsed
     implicit none
+    
     integer :: ks,nsedtemp
     type(sed_size_class),allocatable:: sedclasstemp(:)
     
@@ -1441,8 +1442,8 @@ d1: do ii=1,10
     use diag_lib
     use prec_def
     use tool_def, only: check_percentile_file
-    
     implicit none
+    
     integer :: i,ii,ks,ierr,jlay,ipr,nsedchk
     !real    :: value                                    !never used, commented out   MEB  01/26/2022
     character(len=37) :: cardname,cdum
@@ -1594,6 +1595,7 @@ d1: do ii=1,30
 !**************************************************************
     use sed_def, only: bedlay,bed_layer,nlay,nsed,nperdiam
     implicit none
+    
     integer :: i,j,nlaytemp
     type(bed_layer), allocatable :: bedlaytemp(:)
             
@@ -1666,8 +1668,8 @@ d1: do ii=1,30
     use math_lib, only: avgval
     use diag_lib
     use prec_def
-    
     implicit none
+    
     integer :: i,j,jj,ks,ierr,klay
     real(ikind), allocatable :: d16lay(:),d35lay(:),d50lay(:),d84lay(:),d90lay(:)
     character(len=200) :: file,path
@@ -2444,8 +2446,8 @@ d1: do ii=1,30
     use prec_def,  only: ikind
     use tool_def,  only: vstrlz
     use EXP_Global_def,  only: dtsed, dtmorph, dtsalt, dtheat
-    
     implicit none
+        
     integer :: i,ii,j,jj,ks,iunit(2)
     real(ikind) :: pbklow(nsed,nlay),pbkhigh(nsed,nlay),pbkmean(nsed,nlay)
 
@@ -2807,8 +2809,8 @@ d1: do ii=1,30
     use in_lib, only: readscalTxt
     use diag_lib
     use prec_def
-
     implicit none
+    
     logical, allocatable :: isrubmound(:)
     real(ikind) :: val, hbelev
     real(ikind), parameter :: hbtol = 0.001     !Tolerance for hard bottom vs. bed elevation, zb has 3 decimals at most
@@ -2948,6 +2950,7 @@ d1: do ii=1,30
     use diag_lib
     use prec_def
     implicit none
+    
     integer :: i,ks,idCt,idCt2,iddzb,iddzb2,iddpbm,iddpbm2,ierr
     real(ikind) :: Ctmax,Ctmax2,dzbxtr,dzbxtr2,dpbmxtr,dpbmxtr2,dpbm  
     
@@ -3038,6 +3041,7 @@ d1: do ii=1,30
     use sed_def
     use prec_def
     implicit none
+    
     integer :: i
     real(ikind) :: fac
     real(ikind) :: CSsg,Hrms,sigT,CSPb,qb,qbx,qby,qsx,qsy !bdj    !removed CSSlp and CSBlp because they are initialized or user-specified 6/7/2019 bdj
@@ -3128,6 +3132,7 @@ d1: do ii=1,30
 !************************************************************************      
     use prec_def
     implicit none
+    
     integer :: i,numsteps
     real(ikind) :: sigT,Tp,CSsg,d50,u,v,CSPb,dr
     real(ikind) :: fw,shields,tau_c,tau,dum
@@ -3241,8 +3246,8 @@ d1: do ii=1,30
     use cms_def
     use const_def, only: pi,small
     use prec_def
-    
     implicit none
+    
     integer :: i
     real(ikind) :: wavelen, arg 
      
@@ -3285,6 +3290,7 @@ d1: do ii=1,30
      use const_def, only: small
      use prec_def
     implicit none
+    
     integer :: i,j,k,ks,ih,ibnd,nck
     real(ikind) :: Sw,fk,fp,Swk
     real(ikind) :: awkx,awky       !,asum
@@ -3394,6 +3400,7 @@ d1: do ii=1,30
     use sed_def 
     use prec_def     
     implicit none
+    
     integer :: i,j,k,ks,ibnd,nck,iunit(2)
     real(ikind) :: vol,fac,vel !,volabschg
     !real(ikind),dimension(nsed) :: volcumchgk,volchgk,volcumstgk,volstgk,volbalk,volbndk
@@ -3576,6 +3583,7 @@ d1: do ii=1,30
     use sal_def, only: saltrans, sal
     use prec_def  
     implicit none
+    
     integer :: i
     real(ikind) :: correcsed, cohk,  correcsal, correcturb
  
@@ -3643,6 +3651,7 @@ d1: do ii=1,30
     use geo_def
     use size_def
     implicit none
+    
     integer :: i
     real(ikind) ::val
     
