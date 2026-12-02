@@ -39,6 +39,7 @@
 !*************************************************************
     use solv_def, only: asolv,solver_options
     use prec_def
+    use diag_lib, only: diag_print_error
     implicit none
     !Input/Output
     integer,intent(in) :: kunit
@@ -46,7 +47,7 @@
     !Internal Variables
     integer :: i,k,ierr
     character(len=37) :: cardname,cdum
-    logical :: foundcard
+    logical :: foundcard,optfound
     
 d1: do k=1,10
       foundcard = .true.
@@ -57,12 +58,15 @@ d1: do k=1,10
       case('MATRIX_SOLVER','SOLVER_TYPE')
         backspace(77)
         read(77,*) cardname, cdum
-        do i=0,size(asolv)
+        optfound = .false.
+        do i=0,ubound(asolv,1)
           if(cdum==asolv(i))then
             xsolv%isolv = i
+            optfound = .true.
             exit
           endif
-        enddo         
+        enddo
+        if(.not.optfound) call diag_print_error('Unrecognized value for card '//trim(cardname)//': '//trim(cdum))
         
       case('RELAXATION')
         backspace(77) 

@@ -251,6 +251,7 @@
     character(len=120), allocatable :: temppath(:)
     real(ikind),allocatable :: temp(:)
     logical :: foundcard, found           !meb 05/09/22   added 'found'
+    logical :: optfound
     character(len=100) :: msg2
     
     interface
@@ -871,12 +872,15 @@
     case('BED_LAYER_THICKNESS_INPUT')  
       backspace(77)
       read(77,*) cardname, cdum
-      do i=1,size(adbinp)
+      optfound = .false.
+      do i=0,ubound(adbinp,1)
         if(cdum==adbinp(i))then
           bedlay(:)%idbinp = i
+          optfound = .true.
           exit
         endif
-      enddo                
+      enddo
+      if(.not.optfound) call diag_print_error('Unrecognized value for card '//trim(cardname)//': '//trim(cdum))
       singlesize = .false.
       
     case('BED_LAYER_THICKNESS_DATASET')
@@ -1443,7 +1447,7 @@ d1: do ii=1,10
     !real    :: value                                    !never used, commented out   MEB  01/26/2022
     character(len=37) :: cardname,cdum
     character(len=200) :: file,path
-    logical :: foundcard
+    logical :: foundcard,optfound
     character(len=100) :: msg2,msg3,msg4
 
     interface
@@ -1508,13 +1512,16 @@ d1: do ii=1,30
           backspace(77)
           read(77,*) cardname, cdum
           call bedlay_resize
-          do i=1,size(apbkinp)
+          optfound = .false.
+          do i=0,ubound(apbkinp,1)
             cardname = apbkinp(i)
             if(cdum(1:3)==cardname(1:3))then
               bedlay(jlay)%ipbkinp = i
+              optfound = .true.
               exit
             endif
           enddo
+          if(.not.optfound) call diag_print_error('Unrecognized value for card BED_COMPOSITION_INPUT: '//trim(cdum))
         
         case('SEDIMENT_STANDARD_DEVIATION','GEOMETRIC_STANDARD_DEVIATION','GEO_STD_DEV','STANDARD_DEVIATION','SIGMA')
           call card_scalar(77,'mm','mm',bedlay(jlay)%geostddev,ierr)

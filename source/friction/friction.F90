@@ -77,7 +77,7 @@
     implicit none
     integer :: i,ierr
     character(len=37) :: cardname,cdum
-    logical :: foundcard
+    logical :: foundcard,optfound
     
     interface
       subroutine card_dataset(inunit,defaultfile,defaultpath,datafile,datapath,ndim,isboundary)	  
@@ -250,12 +250,15 @@
     case('BOTTOM_FRICTION_INPUT') !Alex, OLD
       backspace(77)
       read(77,*) cardname, cdum
-      do i=1,size(abedfric)
+      optfound = .false.
+      do i=0,ubound(abedfric,1)
         if(cdum==abedfric(i))then
           mbedfric = i
+          optfound = .true.
           exit
         endif
-      enddo                   
+      enddo
+      if(.not.optfound) call diag_print_error('Unrecognized value for card '//trim(cardname)//': '//trim(cdum))
     
     !=== Wave bottom boundary layer streaming ======
     case('FLOW_BBL_STREAMING')

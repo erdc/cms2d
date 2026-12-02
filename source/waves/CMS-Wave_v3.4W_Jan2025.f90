@@ -273,6 +273,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
               else if(text(k:kk4).eq.'!kout') then
                 read(text,*)kout
                 allocate( ijsp(2,iabs(kout)) )   !Dynamic allocation  added by Wu Sept 2024
+                ijsp = 0   !Zero initialization after allocation
                                          !if itxt=0, this is repeated below. possible problem
                 if(iabs(kout).ge.1) then
                   read (11,*) (ijsp(1,nn),ijsp(2,nn),nn=1,iabs(kout))
@@ -281,6 +282,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
               else if(text(k:kk5).eq.'!inest') then
                 read(text,*)nest
                 allocate( inest(nest),jnest(nest) ) !Dynamic allocation  added by Wu Sept 2024
+                inest = 0; jnest = 0   !Zero initialization after allocation
                                           !if itxt=0, this is repeated below. possible problem
                 if(nest.ge.1) then
                   read (11,*) (inest(nn),jnest(nn),nn=1,nest)
@@ -353,6 +355,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         endif  
       case default                     !Very first format - all parameters specified on one line
         allocate( ijsp(2,20000), inest(20000), jnest(20000) )   !for this earliest format, the 'kout' and 'nest' values are unknown. Just use old dimensioning.
+        ijsp = 0; inest = 0; jnest = 0   !Zero initialization after allocation
         read(text,*,iostat=ierr)iprpp, icur, ibreak, irs, kout, ibnd,     &
           iwet,ibf,iark,iarkr,akap,bf,ark,arkr,iwvbk,nonln,igrav,irunup,  &
           imud,iwnd,isolv,ixmdf,iproc,iview,iroll
@@ -573,12 +576,17 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       allocate( istruc1(komx),jstruc1(komx),dstruc1(komx) )
       allocate( istruc3(komx),jstruc3(komx),dstruc3(komx) )
       allocate( k3(komx),dstruc33(komx) )
-      dstruc33 = 0.   !Moved from above the allocation to avoid assignment before allocation.
       allocate( istruc4(komx),jstruc4(komx),dstruc4(komx) )
       allocate( kstruc4(komx),k4(komx),dstruc44(komx) )
+      istruc1 = 0; jstruc1 = 0; dstruc1 = 0.0   !Zero initialization after allocation
+      istruc3 = 0; jstruc3 = 0; dstruc3 = 0.0   !Zero initialization after allocation
+      k3 = 0; dstruc33 = 0.0                    !Zero initialization after allocation
+      istruc4 = 0; jstruc4 = 0; dstruc4 = 0.0   !Zero initialization after allocation
+      kstruc4 = 0; k4 = 0; dstruc44 = 0.0       !Zero initialization after allocation
       
       nomx=max(instruc,ni*nj)       !Wu, Nov. 2024. 
       allocate( istruc2(nomx),jstruc2(nomx),dstruc2(nomx) )          
+      istruc2 = 0; jstruc2 = 0; dstruc2 = 0.0   !Zero initialization after allocation
       !End adding    
       
       DO ijk=1,instruc
@@ -903,6 +911,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         !  read in special output points
         if (iabs(kout) .ge. 1) then
           allocate( ijsp(2,iabs(kout)) )   !Dynamic allocation  added by Wu, Nov. 2024
+          ijsp = 0   !Zero initialization after allocation
           do nn = 1, iabs(kout)
             read (11, *) ijsp(1,nn), ijsp(2,nn)
           enddo
@@ -912,6 +921,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         nest=0
         read (11,*,end=109) nest            !This may read nest again, Check Line 454
         allocate( inest(nest),jnest(nest) ) !Dynamic allocation  added by Wu, Nov. 2024
+        inest = 0; jnest = 0   !Zero initialization after allocation
         do nn = 1, nest
           read (11, *) inest(nn), jnest(nn)
         enddo
@@ -1173,7 +1183,8 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       !Added for dynamic allocation    by Wu,  Nov. 2024
       knest=max(nestin1,nestin2)+2
       allocate( xc(knest),yc(knest),wc(knest),wcd(knest),hs13(knest) )        !Wu 
-        !allocate( xc(komx),yc(komx),wc(komx),wcd(komx),hs13(komx) )          !Wu 
+      xc = 0.0; yc = 0.0; wc = 0.0; wcd = 0.0; hs13 = 0.0   !Zero initialization after allocation
+
 
       npf=nff+1                !Wu   
       mpd=mdd+1
@@ -1183,6 +1194,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       mpd2 = mpd + 1  
       
       allocate( ffcn(npf),dsfd(npf,mpd) )
+      ffcn = 0.0; dsfd = 0.0   !Zero initialization after allocation
 
       READ(8,*) (FFCN(NN),NN=1,NFF)
 
@@ -1349,23 +1361,33 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       !Added for dynamic allocation    by Wu,  Nov. 2024
       mpmx=mpd*jgpx  
       koutnest=kout+nest
-      allocate( fsp(npf) )
+      allocate( fsp(npf),wdd(mpd) )
       allocate( cosa(mpd),sina(mpd),wk2(jpmx,npf,mpd) )
-      allocate( wdd(mpd) )
       allocate( fcn(npf),dcm(mpd) )
-      allocate( df(npf),dfinp(npf),pl1e(npf),pl1t(npf) )
+      allocate( df(npf),dfinp(npf),pl1e(npf) )
       allocate( scp(jgpx,mpd),si(jgpx,npf,mpd) )
       allocate( simax(jgpx,npf,mpd),sjj(jgpx) )
-      allocate( sop(koutnest,npf,mpd2) )   
+      allocate( sop(koutnest,npf,mpd2), pl1t(npf) )   
       allocate( sj(jgpx),sjf(jgpx,npf),fjf(jgpx) )
       allocate( sgma0(jgpx,mpd),sgma1(jgpx,mpd) )
       allocate( cwk(jpmx,2,mpd),cgk(jpmx,2,mpd) )           
+      fsp = 0.0;  wdd = 0.0               !Zero initialization after allocation
+      cosa = 0.0; sina = 0.0; wk2 = 0.0   !Zero initialization after allocation
+      fcn = 0.0; dcm = 0.0                !Zero initialization after allocation
+      df = 0.0; dfinp = 0.0; pl1e = 0.0   !Zero initialization after allocation
+      scp = 0.0; si = 0.0                 !Zero initialization after allocation
+      simax = 0.0; sjj = 0.0              !Zero initialization after allocation
+      sop = 0.0; pl1t = 0.0               !Zero initialization after allocation
+      sj = 0.0; sjf = 0.0; fjf = 0.0      !Zero initialization after allocation
+      sgma0 = 0.0; sgma1 = 0.0            !Zero initialization after allocation
+      cwk = 0.0; cgk = 0.0                !Zero initialization after allocation
       
       allocate( sr(2*ipmx,npf,mpd),ia(5,mpmx) )
       allocate( aa(5,mpmx) )
-      allocate( b(mpmx) )
-      allocate( x(mpmx) )
-      !End adding                      by Wu, Nov. 2024
+      allocate( b(mpmx), x(mpmx) )
+      sr = 0.0; ia = 0; aa = 0.0   !Zero initialization after allocation
+      b = 0.0; x = 0.0             !Zero initialization after allocation
+      !End adding                  
       
       itms = 0 + n  !N is number of times that were skipped during hot start or 0 if cold start.
       imod = 0
@@ -1380,6 +1402,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
         open(unit=39,file=ShipFile,status='old')
         read(39,*) nship
         allocate( ShipL(nship),ShipB(nship),ShipD(nship),ShipS(nship) )   !Added by Wu, Nov. 2024
+        ShipL = 0.0; ShipB = 0.0; ShipD = 0.0; ShipS = 0.0   !Zero initialization after allocation
         if(nship.eq.0) then
           close(39)
           call diag_print_error('Wrong Shiptrack file')
@@ -3576,6 +3599,10 @@ contains
       ALLOCATE (brkdiss(IGMX*JGMX),radstr(2*IGMX*JGMX),wave(2*IGMX*JGMX))
       ALLOCATE (depth(IGMX*JGMX),surge(IGMX*JGMX),currents(2*IGMX*JGMX))
       ALLOCATE (surgew(IGMX*JGMX))
+      height = 0.0; period = 0.0; dir = 0.0     !Zero initialization after allocation
+      brkdiss = 0.0; radstr = 0.0; wave = 0.0   !Zero initialization after allocation
+      depth = 0.0; surge = 0.0; currents = 0.0  !Zero initialization after allocation
+      surgew = 0.0                              !Zero initialization after allocation
 
       cosaz = cos(AZIMUTH*rad)
       sinaz = sin(AZIMUTH*rad)
@@ -4033,7 +4060,7 @@ contains
 !
       INTEGER, ALLOCATABLE :: KRC(:),JR(:)
       REAL(ikind), ALLOCATABLE :: RKK(:),angl(:),hsgg(:),ijbp(:,:),   &
-                           h13a(:),h13b(:),dd11(:)
+                                  h13a(:),h13b(:),dd11(:)
       INTEGER II,JJ,KK,iddd
 !
 !-----------------------------------------------------
@@ -4045,6 +4072,9 @@ contains
       ALLOCATE (KRC(2*IPMX),JR(2*IPMX),RKK(2*IPMX),angl(2*IPMX))
       ALLOCATE (hsgg(jgpx),h13a(jgpx),h13b(jgpx),dd11(jgpx))
       ALLOCATE (IJBP(IGPX,JGPX))
+      KRC = 0; JR = 0; RKK = 0.0; angl = 0.0   !Zero initialization after allocation
+      hsgg = 0.0; h13a = 0.0; h13b = 0.0       !Zero initialization after allocation
+      IJBP = 0.0; dd11 = 0.0                   !Zero initialization after allocation
       IJBP=IJB
       t13min=1./fcn(nf)
       H13=0.
@@ -5432,6 +5462,7 @@ contains
 
       REAL(ikind), ALLOCATABLE :: scpp(:,:),ssmax(:)
       ALLOCATE (scpp(jgpx,mpd),ssmax(jgpx))
+      scpp = 0.0; ssmax = 0.0   !Zero initialization after allocation
 
 ! -- small lower limit value
       eliml=1.0e-10
@@ -6941,6 +6972,7 @@ contains
 
       REAL(ikind),ALLOCATABLE :: x0(:)
       ALLOCATE (x0(mpmx))
+      x0 = 0.0   !Zero initialization after allocation
 
       LIM=1000
       DLTA=0.001
@@ -7078,6 +7110,8 @@ contains
 
       ALLOCATE (SPCT(MPD2),SPCT1(MPD2),dep0(ipmx,jpmx),dsss(ipmx,jpmx))
       ALLOCATE (gxx1(ipmx),gyy1(jpmx),tmp(ipmx,jpmx))
+      SPCT = 0.0; SPCT1 = 0.0; dep0 = 0.0; dsss = 0.0   !Zero initialization after allocation
+      gxx1 = 0.0; gyy1 = 0.0; tmp = 0.0                 !Zero initialization after allocation
       
       g=9.806
       ammd=float(mdd-1)/float(md-1)
@@ -7089,11 +7123,14 @@ contains
       end if
       
       allocate(sp1(npf,mddd))         !This variable normally is of dimension: npf, mpd.  That is too small in some cases with backward reflection.
+      sp1 = 0.0   !Zero initialization after allocation
       
       allocate(aship(410,410),eship(410,410))   !This 410 needs to be checked.  Wu
+      aship = 0.0; eship = 0.0   !Zero initialization after allocation
       
   !these variables have highest dimension of nship in the code. possible problem  !Wu Spt 2024
       allocate(xship1(nship),yship1(nship),xship2(nship),yship2(nship))   !Wu 
+      xship1 = 0.0; yship1 = 0.0; xship2 = 0.0; yship2 = 0.0   !Zero initialization after allocation
       
       wdrad=wd
       if(iprp.ne.1) wdrad=wd/rad
@@ -8894,6 +8931,7 @@ END SUBROUTINE SetPath_inline
       
       REAL(ikind), ALLOCATABLE :: exx(:),eyy(:)
       ALLOCATE (exx(ipmx),eyy(jpmx))
+      exx = 0.0; eyy = 0.0   !Zero initialization after allocation
 
       do j=2,jgmx-1
         sumxx=.0
@@ -8958,6 +8996,7 @@ END SUBROUTINE SetPath_inline
 
       REAL(ikind), ALLOCATABLE :: exx(:),eyy(:)
       ALLOCATE (exx(ipmx),eyy(jpmx))
+      exx = 0.0; eyy = 0.0   !Zero initialization after allocation
 
       do j=2,jgmx-1
         cgpeak=0.
@@ -9015,6 +9054,7 @@ END SUBROUTINE SetPath_inline
 
       REAL(ikind), ALLOCATABLE :: exx(:,:),eyy(:,:)
       ALLOCATE (exx(ipmx,jpmx),eyy(ipmx,jpmx))
+      exx = 0.0; eyy = 0.0   !Zero initialization after allocation
       !These work arrays are not completely set below: eyy(i,j+1) is used for the dissipation before it is
       !calculated in the loop. Allocated memory is not initialized, so without this the dissipation depends
       !on whatever was left in memory by earlier calls, which gave a huge dissipation on the second wave step.
@@ -9151,6 +9191,7 @@ END SUBROUTINE SetPath_inline
 
       REAL(ikind), ALLOCATABLE :: exx(:,:),eyy(:,:),sr(:,:)
       ALLOCATE (exx(ipmx,jpmx),eyy(ipmx,jpmx),sr(ipmx,jpmx))
+      exx = 0.0; eyy = 0.0; sr = 0.0   !Zero initialization after allocation
 
       br = 0.025
       ceff = 0.25
@@ -9387,6 +9428,7 @@ END SUBROUTINE SetPath_inline
 
       REAL(ikind),ALLOCATABLE :: X0(:)
       ALLOCATE (X0(mpmx))
+      X0 = 0.0   !Zero initialization after allocation
 
       LIM=1000
       DLTA=0.001
@@ -9504,10 +9546,13 @@ END SUBROUTINE SetPath_inline
       REAL(ikind), ALLOCATABLE :: SU(:,:), F(:,:), F0(:,:)
       REAL(ikind), ALLOCATABLE :: AA1(:), BB1(:), CC1(:), DD1(:)
       INTEGER,ALLOCATABLE :: JJ(:,:), MM(:,:), NE(:,:), NW(:,:)      
-      ALLOCATE (AN(JPMX,MPD),AS(JPMX,MPD),AE(JPMX,MPD),AW(JPMX,MPD),      &
-                AP(JPMX,MPD),SU(JPMX,MPD),F(0:JPMX,0:MPD),F0(0:JPMX,0:MPD))
-      ALLOCATE (JJ(JPMX,MPD),MM(JPMX,MPD),NE(JPMX,MPD),NW(JPMX,MPD))                                                                 
-      ALLOCATE (AA1(0:JPMX),BB1(JPMX),CC1(0:JPMX),DD1(JPMX))
+      ALLOCATE( AN(JPMX,MPD),AS(JPMX,MPD),AE(JPMX,MPD),AW(JPMX,MPD) )
+      ALLOCATE( AP(JPMX,MPD),SU(JPMX,MPD),F(0:JPMX,0:MPD),F0(0:JPMX,0:MPD) )
+      ALLOCATE( JJ(JPMX,MPD),MM(JPMX,MPD),NE(JPMX,MPD),NW(JPMX,MPD) )                                                                 
+      ALLOCATE( AA1(0:JPMX),BB1(JPMX),CC1(0:JPMX),DD1(JPMX) )
+      AN = 0.0; AS = 0.0; AE = 0.0; AW = 0.0; AP = 0.0; SU = 0.0   !Zero initialization after allocation
+      F = 0.0; F0 = 0.0; JJ = 0; MM = 0; NE = 0; NW = 0            !Zero initialization after allocation
+      AA1 = 0.0; BB1 = 0.0; CC1 = 0.0; DD1 = 0.0                   !Zero initialization after allocation
 
       LIM=500
       DLTA=0.001
@@ -9781,6 +9826,7 @@ END SUBROUTINE SetPath_inline
       read(11,*) aCard, nest                       !0 - no nest cells
       if(nest >= 1) then                           !n - list of nesting cells to read in  
         allocate( inest(nest), jnest(nest) )  !Dynamic allocation added by Wu (MBrown added to this routine 04/07/2025)
+        inest = 0; jnest = 0   !Zero initialization after allocation
         backspace(11)
         read (11,*) aCard, nest, (inest(nn),jnest(nn),nn=1,nest)   !This reads card, total, and all values from one line
       end if
@@ -9789,6 +9835,7 @@ END SUBROUTINE SetPath_inline
       read(11,*) aCard, kout                       !0 - no obs output
       if(kout >= 1) then                           !n - output of spectra and parameters at 'n' selected cells
         allocate( ijsp(2,iabs(kout)) )        !Dynamic allocation added by Wu (MBrown added to this routine 04/07/2025)
+        ijsp = 0   !Zero initialization after allocation
         backspace(11)
         read (11,*) aCard, kout, (ijsp(1,nn),ijsp(2,nn),nn=1,kout)   !This reads card, total, and all values from one line
       end if
@@ -9831,6 +9878,7 @@ END SUBROUTINE SetPath_inline
       else
         call diag_print_error ('Bad selection for WV_BREAKING_FORMULA')
       endif
+      
     !Added to have user-specified Gamma for certain breaking formulae
     case('WV_SET_GAMMA_BJ78')
       backspace(11)
@@ -10010,40 +10058,42 @@ END SUBROUTINE SetPath_inline
     allocate( u10(ipmx,jpmx),v10(ipmx,jpmx) )
     allocate( bfric(ipmx,jpmx),amud(ipmx,jpmx) )
     allocate( ex(ipmx,jpmx),ey(ipmx,jpmx) )      
+    
+    dep0 = 0.0; refltx = 0.0; reflty = 0.0   !Zero initialization after allocation
+    exx = 0.0; eyy = 0.0   
+    dvarxx = 0.0; dvaryy = 0.0   
+    depin = 0.0; etain = 0.0   
+    uin = 0.0; vin = 0.0   
+    sxx = 0.0; sxy = 0.0; syy = 0.0   
+    wxrs = 0.0; wyrs = 0.0   
+    sxxx = 0.0; sxyx = 0.0   
+    sxyy = 0.0; syyy = 0.0   
+    d1 = 0.0; cgp = 0.0   
+    disx = 0.0; disy = 0.0   
+    sw13 = 0.0; sa13 = 0.0   
+    tw13 = 0.0; ta13 = 0.0   
+    dw13 = 0.0; da13 = 0.0   
+    aslop = 0.0   
+    wcc = 0.0; hsb = 0.0; hsg = 0.0; dcd = 0.0   
+    dvarx = 0.0; dvary = 0.0; eta = 0.0; hsk = 0.0   
+    ijb = 0; dep = 0.0; deps = 0.0; dbig = 0.0   
+    kr = 0; rk = 0.0; yangl = 0.0   
+    kcr = 0; rkr = 0.0; xangl = 0.0   
+    depm = 0.0; dmnj = 0.0; slf = 0.0; wlmn = 0.0   
+    cmn = 0.0; sigm = 0.0   
+    h13 = 0.0; t13 = 0.0; dmn = 0.0   
+    h13r = 0.0; t13r = 0.0; dmnr = 0.0   
+    h13s = 0.0; ibr = 0; diss = 0.0   
+    h13f = 0.0; dmnf = 0.0; t13f = 0.0   
+    ix1 = 0; ix2 = 0   
+    u = 0.0; v = 0.0   
+    u1 = 0.0; v1 = 0.0   
+    u10 = 0.0; v10 = 0.0   
+    bfric = 0.0; amud = 0.0   
+    ex = 0.0; ey = 0.0   
 
-    !At some point, we should initialize these variables. Deferring to the wave gurus. MEB
-    !!Now initialize
-    !dep0 = 0.0; refltx = 0.0; reflty = 0.0
-    !exx = 0.0;  eyy = 0.0
-    !dvarxx = 0.0; dvaryy = 0.0
-    !depin = 0.0; etain = 0.0 
-    !uin = 0.0; vin = 0.0
-    !sxx = 0.0; sxy = 0.0; syy = 0.0
-    !wxrs = 0.0; wyrs = 0.0
-    !sxxx = 0.0; sxyx = 0.0
-    !sxyy = 0.0; syyy = 0.0
-    !d1 = 0.0;   cgp = 0.0
-    !disx = 0.0; disy = 0.0
-    !sw13 = 0.0; sa13 = 0.0
-    !tw13 = 0.0; ta13 = 0.0
-    !dw13 = 0.0; da13 = 0.0
-    !aslop = 0.0
-    !wcc = 0.0; hsb = 0.0; hsg = 0.0; dcd = 0.0
-    !dvarx = 0.0; dvary = 0.0; eta = 0.0; hsk = 0.0
-    !ijb = 0; dep = 0.0; deps = 0.0; dbig = 0.0
-    !kr = 0;  rk = 0.0;  yangl = 0.0
-    !kcr = 0; rkr = 0.0; xangl = 0.0
-    !depm = 0.0; dmnj = 0.0; slf = 0.0; wlmn = 0.0
-    !cmn = 0.0;  sigm = 0.0
-    !h13 = 0.0;  t13 = 0.0;  dmn = 0.0
-    !h13r = 0.0; t13r = 0.0; dmnr = 0.0
-    !h13s = 0.0; ibr = 0.0;  diss = 0.0
-    !h13f = 0.0; dmnf = 0.0; t13f = 0.0
-    !ix1 = 0.0;  ix2 = 0.0
-    !u = 0.0;    v = 0.0
-    !u1 = 0.0;   v1 = 0.0
-    !u10 = 0.0;  v10 = 0.0
-    !bfric = 0.0; amud = 0.0
-    !ex = 0.0; ey = 0.0
+    !All of the arrays above are set to zero right after their allocation (the lines marked
+    !'Zero initialization after allocation'). The original code used static arrays, which start at zero,
+    !and parts of the model read elements before they are set. Allocated memory is not initialized.
 
   end subroutine

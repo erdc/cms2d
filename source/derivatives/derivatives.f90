@@ -32,7 +32,7 @@
        implicit none
        integer :: i
        character(len=37) :: cardname, cdum
-       logical :: foundcard
+       logical :: foundcard, optfound
 
        foundcard = .true.
        select case (cardname)
@@ -69,12 +69,15 @@
        case ('SLOPE_LIMITER')
           backspace (77)
           read (77, *) cardname, cdum
-          do i = 0, size(alim)
+          optfound = .false.
+          do i = 0, ubound(alim, 1)
              if (cdum == alim(i)) then
                 nlim = i
+                optfound = .true.
                 exit
              end if
           end do
+          if (.not. optfound) call diag_print_error('Unrecognized value for card '//trim(cardname)//': '//trim(cdum))
 
        case default
           foundcard = .false.

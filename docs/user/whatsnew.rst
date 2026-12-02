@@ -25,8 +25,10 @@ Changes
 * (5.4.8.1) Fixed the formatting of the 'Unable to ... dataset ... from file' error messages in the XMDF input library (missing closing quote and space).
 * (5.4.8.1) The sediment percentile dataset check now opens the XMDF file read-only instead of read-write.
 * (5.4.8.1) Bug fix: The sediment percentile dataset check left the XMDF group and file open for every dataset checked. It now closes them, and checks the result of reading the dataset minimum.
-* (5.4.8.1) Bug fix: CMS-Wave assigned values to the arrays rk, rkr, eta and dstruc33 before they were allocated, and left work arrays in dfds_inline uninitialized. This crashed coupled runs on Linux and gave a huge wave dissipation (roller overflow) after the first wave step. When the input spectrum file runs out of records, the last spectrum is now used again instead of reading past the end of the file.
+* (5.4.8.1) Bug fix: CMS-Wave assigned values to the arrays rk, rkr, eta and dstruc33 before they were allocated, and left work arrays in dfds_inline uninitialized. This crashed coupled runs on Linux and gave a huge wave dissipation (roller overflow) after the first wave step. When the input spectrum file runs out of records, the last spectrum is now used again instead of reading past the end of the file. All arrays allocated in the CMS-Wave source are now set to zero after allocation, as the original static arrays were, because the model reads some elements before they are set and the results depended on leftover memory.
 * (5.4.8.1) Hot start no longer uses the Windows copy command to copy the initial condition file, so it also works on Linux. XMDF error messages now report the actual error code (the file was closed first, which reset it). Removed the missing quasi3d files from CMakeLists.txt.
+* (5.4.8.1) Fixed the option lookups for BED_LAYER_THICKNESS_INPUT, BED_COMPOSITION_INPUT, BOTTOM_FRICTION_INPUT and SLOPE_LIMITER, which read past the end of their option lists. An unrecognized value now stops with an error that names the card, and the NONE and DYNAMIC options are now recognized.
+* (5.4.8.1) A run that ends on an error now exits with a non-zero status so scripts can detect the failure. Non-consecutive node IDs in a 2dm mesh now give one warning instead of waiting for a key press.
 
 v5.4.7.3 (09 September 2026)
 -------------------------

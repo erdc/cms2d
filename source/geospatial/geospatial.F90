@@ -781,12 +781,14 @@
     use size_def
     use geo_def
     use diag_lib
+    use diag_def, only: msg
     use comvarbl, only: casename,flowpath
     use bnd_def, only: bc_type,bc_str,nbcstr
     use prec_def
     implicit none
     integer :: i,j,id,istart,iend,nseg,nmod,nns,ncs,ierr,nbn,nbc
     integer :: nd,idnstrtemp(0:1000)
+    logical :: warned_nodeid
     character(len=10) :: crd
     type(bc_type), allocatable :: bc_temp(:)
 
@@ -795,6 +797,7 @@
     nmaxcells = 8   !Maximum number of cells per node ******** Hard Coded **************
     nbc = 0         !Total number of boundary cells
     nbn = 0         !Total number of boundary nodes
+    warned_nodeid = .false.
     
     !Get size of grid and read node strings
     open(85,file=grdfile,iostat=ierr)
@@ -894,9 +897,12 @@
           if(ierr/=0) exit
           zbn(id)=-zbn(id) !Depth converted to elevation
           nd = nd + 1
-          if(id/=nd)then
-            write(*,*) id, nd 
-            read(*,*) 
+          if(id/=nd .and. .not.warned_nodeid)then
+            !Node IDs are not consecutive. Nodes are stored by ID, so this is not an error. Warn once.
+            write(msg,'(A,I0,A,I0)') 'Node ID ',id,' found where node ',nd
+            call diag_print_warning('Node IDs in the mesh file are not consecutive.',trim(msg)//' was expected.',&
+              '  Further mismatches are not reported.')
+            warned_nodeid = .true.
           endif
       end select  
     enddo

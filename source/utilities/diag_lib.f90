@@ -214,7 +214,7 @@ contains
       write(*,111) 'Press <enter> key to continue.'
       read(*,*)
     endif
-    stop
+    stop 1    !Non-zero exit status so that scripts can detect that the run failed
     
     return
     end subroutine diag_print_error
