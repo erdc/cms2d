@@ -196,7 +196,7 @@ SET( CMS_SOURCE_FILES
   ./waves/wave_def_Jan2025.f90
   ./waves/wave_lib.F90
   ./waves/wave.F90
-  ./waves/CMS-Wave_v3.4W_Jan2025.f90
+  ./waves/CMS-Wave_v3.4W_Dec2026.f90
   ./waves/wave_rad_stress_fl.f90
   ./wrapper/Xmdff.f90
   ../external_libraries/UTM2GEO/utm2geo.f90
