@@ -16,7 +16,7 @@
 			<Tool Name="VFManifestTool" SuppressStartupBanner="true"/>
 		</Configuration>
 		<Configuration Name="Release|x64" UseCompiler="ifxCompiler">
-			<Tool Name="VFFortranCompilerTool" SuppressStartupBanner="true" DebugInformationFormat="debugLineInfoOnly" Optimization="optimizeFull" Preprocess="preprocessYes" AdditionalIncludeDirectories="..\source\main\" PreprocessorDefinitions="VS2026" AdditionalOptions="/arch:CORE-AVX2" OpenMP="OpenMPParallelCode" FloatingPointExceptionHandling="fpe0" FloatingPointModel="precise" Traceback="true" RuntimeChecks="rtChecksNone"/>
+			<Tool Name="VFFortranCompilerTool" AdditionalOptions="/arch:CORE-AVX2" SuppressStartupBanner="true" DebugInformationFormat="debugLineInfoOnly" Optimization="optimizeFull" Preprocess="preprocessYes" AdditionalIncludeDirectories="..\source\main\" PreprocessorDefinitions="VS2026" OpenMP="OpenMPParallelCode" FloatingPointExceptionHandling="fpe0" FloatingPointModel="precise" Traceback="true" RuntimeChecks="rtChecksNone"/>
 			<Tool Name="VFLinkerTool" OutputFile="$(OutDir)\$(ProjectName).exe" LinkIncremental="linkIncrementalNo" SuppressStartupBanner="true" IgnoreDefaultLibraryNames="MSVCRT" SubSystem="subSystemConsole" StackReserveSize="92428800" AdditionalDependencies="..\external_libraries\XMDF\xmdf2.2x64.lib"/>
 			<Tool Name="VFResourceCompilerTool"/>
 			<Tool Name="VFMidlTool" SuppressStartupBanner="true" TargetEnvironment="midlTargetAMD64"/>
@@ -34,7 +34,8 @@
 		<Filter Name="Resource Files" Filter="rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe">
 			<File RelativePath="..\source\CMakeLists.txt"/>
 			<File RelativePath="..\docs\user\installation.rst"/>
-			<File RelativePath="..\source\logsheet.txt"/>
+			<File RelativePath="..\source\logsheet.txt">
+			</File>
 			<File RelativePath="..\source\readme.txt"/>
 			<File RelativePath="..\docs\user\whatsnew.rst"/>
 		</Filter>
@@ -130,8 +131,7 @@
 			<File RelativePath="..\source\boundaries\bnd_vel.f90"/>
 			<File RelativePath="..\source\boundaries\boundaries.F90"/>
 			<File RelativePath="..\source\waves\CMS-Wave_v3.4W_Dec2026.f90"/>
-			<File RelativePath="..\source\main\CMS2D_main.f90">
-			</File>
+			<File RelativePath="..\source\main\CMS2D_main.f90"/>
 			<File RelativePath="..\source\main\CMS_Flow.f90"/>
 			<File RelativePath="..\source\main\CMS_test.F90"/>
 			<File RelativePath="..\source\schemes\comp_lib.f90"/>
@@ -233,8 +233,7 @@
 			<File RelativePath="..\source\utilities\watch_test.F90"/>
 			<File RelativePath="..\source\waves\wave.F90"/>
 			<File RelativePath="..\source\waves\wave_def_Jan2025.f90"/>
-			<File RelativePath="..\source\waves\wave_lib.F90">
-			</File>
+			<File RelativePath="..\source\waves\wave_lib.F90"/>
 			<File RelativePath="..\source\waves\wave_rad_stress_fl.f90"/>
 			<File RelativePath="..\source\sediment\wuetal.F90"/>
 			<File RelativePath="..\source\wrapper\Xmdff.f90"/>

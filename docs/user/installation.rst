@@ -10,7 +10,7 @@ Windows
 -------
 - Microsoft Visual Studio 2019 (Community version is fine) 
 - Intel oneAPI Base and HPC kits
-- `Get latest CMS 5.4 64-bit executable <https://cirpwiki.info/wiki/CMS_Releases>`_
+- `Get latest CMS 5.5 64-bit executable <https://cirpwiki.info/wiki/CMS_Releases>`_
 
 1) Install MS Visual Studio 2019 or 2022
 	* Make sure **"Desktop development with C++"** is selected at a minimum

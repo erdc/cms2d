@@ -52,10 +52,10 @@ def build(solution_path=None,
     r"""Builds the project.
 
     Args:
-        solution_path:       Example: '..\Intel_vs2022\CMS2D_V5.4.sln'
+        solution_path:       Example: '..\Intel_vs2022\CMS2D_V5.5.sln'
         build_config_names:  Example: ('Release')
-        project_name:        Example: 'CMS2D_V5.4'
-        exe_file_names:      Example: ('CMS2D_v5.4.exe')
+        project_name:        Example: 'CMS2D_V5.5'
+        exe_file_names:      Example: ('CMS2D_v5.5.exe')
         dev_env:             Example: "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\devenv.com"
         do_build:            Example: 0 or 1 (0 to skip build)
         do_test:             Example: 0 or 1 (0 to skip test)
@@ -87,7 +87,7 @@ def build(solution_path=None,
         os.chdir(test_subdir)
 
         import test_cms
-        return_code1 = test_cms.main(os.path.dirname(abs_path_solution), dll_path)
+        return_code1 = test_cms.main(os.path.dirname(abs_path_solution), dll_path, exe_file_names[0])
         if return_code1 != 0:
             return_code = 1
 

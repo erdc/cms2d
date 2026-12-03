@@ -14,8 +14,8 @@ Documentation for the CMS is available from the [CIRP Wiki](https://cirpwiki.inf
 
 ## Windows platform
 Building CMS on Windows requires use of the Microsoft Visual Studio GUI. This repository was created using the Intel Fortran compiler. The versions of the GUI and compiler primarily being used are as follows:
-- MS Visual Studio 2019 or 2022
-- Intel oneAPI 2021.4 (vs2019) or 2024.1 (vs2022)
+- MS Visual Studio 2022 or 2026
+- Intel oneAPI 2024.1 (vs2022) or 2025.3.2 (vs2026)
 
 Once the sofware has been installed, the user should load the appropriate **solution file** for the UI.
 
@@ -41,8 +41,8 @@ Note: Linux builds have not been fully tested on HPC platform and some extra con
 Below is a list of folders and descriptions of the contents.
 - **docs** - this folder contains the documentation files needed for the [CMS Documentation page](https://cms2d.readthedocs.io/) that is in progress.
 - **external_libraries** - subfolders containing third-party source and binary libraries to link with.
-- **Intel_vs2019** - this folder contains the solution file needed to load into Visual Studio 2019.
 - **Intel_vs2022** - this folder contains the solution file needed to load into Visual Studio 2022.
+- **Intel_vs2026** - this folder contains the solution file needed to load into Visual Studio 2026.
 - **source** - contains subfolders for all the main CMS code functionality separated into process type.
 - **testing** - contains CI/CD tests
 
