@@ -10,7 +10,8 @@
       
       implicit none
       !local vars
-      real slp,slopet,vol
+      real slp,slopet,vol,bedchg
+      real dbedself(ncells),pushE(ncells),pushW(ncells),pushN(ncells),pushS(ncells)
       integer i,j,ii
 
 !$OMP PARALLEL 
@@ -54,85 +55,118 @@
 !$OMP END PARALLEL 
 
 ! update bed due to bed load trasnport
-!$OMP PARALLEL 
-!$OMP DO PRIVATE (NCN,NCE,NCS,NCW,SLP,SLOPET,VOL)      
+! Restructured to a race-free two-phase compute/gather scheme, MEB 2026.
+! The original version had each cell i scatter-write into a downwind
+! neighbor's bed() slot (bed(nce)/bed(ncw)/bed(ncn)/bed(ncs)) from inside
+! a loop parallelized over i - since a cell's neighbor is itself some
+! other thread's own loop index, two threads could concurrently read-
+! modify-write the same bed() element (a data race), corrupting bed
+! elevation under OpenMP. Phase 1 below computes, purely from cell i's
+! own data, (a) i's own local bed change and (b) how much i pushes
+! toward each of its neighbors - storing the push amounts rather than
+! scattering them, so every write in phase 1 targets only index i.
+! Phase 2 has each cell gather back only the push amounts its neighbors
+! computed for it (a plain read of another index, never a write), then
+! applies the total to its own bed(i). This is arithmetically identical
+! to the original per-cell/per-face update, just reordered to be race-free.
+!$OMP PARALLEL DO PRIVATE (NCN,NCE,NCS,NCW,VOL)
       do i=1,ncells
+        dbedself(i) = 0.0
+        pushE(i) = 0.0
+        pushW(i) = 0.0
+        pushN(i) = 0.0
+        pushS(i) = 0.0
         ncn = cell2cell(1,i)
         nce = cell2cell(2,i)
-        ncs = cell2cell(3,i)    
-        ncw = cell2cell(4,i)    
+        ncs = cell2cell(3,i)
+        ncw = cell2cell(4,i)
         if(active(i,3)) THEN  ! not a wse cell
           if(qsx(i).gt.0) then
-            if(nce.le.ncells) then       
+            if(nce.le.ncells) then
               vol = qsx(i)*tsed_elapse
-              bed(i) =  bed(i) - vol/dx(i)
-              bed(nce)= bed(nce) + vol/dx(nce)
+              dbedself(i) = dbedself(i) - vol/dx(i)
+              pushE(i) = vol/dx(nce)
             endif
-            !if(.not. active(i,1)) bed(i) = 0.0          
+            !if(.not. active(i,1)) bed(i) = 0.0
           else
             if(ncw.le.ncells) then
               vol = qsx(i)*tsed_elapse
-              bed(i) =  bed(i) + vol/dx(i)
-              bed(ncw)= bed(ncw)-vol/dx(ncw)
+              dbedself(i) = dbedself(i) + vol/dx(i)
+              pushW(i) = -vol/dx(ncw)
             endif
-           !if(.not. active(cell2cell(i,2),1)) bed(i) = 0.0 
+           !if(.not. active(cell2cell(i,2),1)) bed(i) = 0.0
           endif
           if(qsy(i).gt.0) then
             if(ncn.le.ncells) then
               vol = qsy(i)*tsed_elapse
-              bed(i) = bed(i) - vol/dy(i)
-              bed(ncn)= bed(ncn) + vol/dy(ncn)
+              dbedself(i) = dbedself(i) - vol/dy(i)
+              pushN(i) = vol/dy(ncn)
             endif
           else
             if(ncs.le.ncells) then
               vol = qsy(i)*tsed_elapse
-              bed(i) =  bed(i) + vol/dy(i)
-              bed(ncs)= bed(ncs) -vol/dy(ncs)
+              dbedself(i) = dbedself(i) + vol/dy(i)
+              pushS(i) = -vol/dy(ncs)
             endif
           endif
         ELSE  !it is a wse cell - only update wse cell bed if trans is out of domain
           if(qsx(i).gt.0) then
-            if(nce.le.ncells.and.ncw.le.ncells) then    !interior cell    
+            if(nce.le.ncells.and.ncw.le.ncells) then    !interior cell
               vol = qsx(i)*tsed_elapse
-              bed(i) =  bed(i) - vol/dx(i)
-              bed(nce) = bed(nce) + vol/dx(nce)
-             elseif(nce.gt.ncells.and.ncw.le.ncells) then      !out of the domain   
+              dbedself(i) = dbedself(i) - vol/dx(i)
+              pushE(i) = vol/dx(nce)
+             elseif(nce.gt.ncells.and.ncw.le.ncells) then      !out of the domain
               vol = qsx(i)*tsed_elapse
-              bed(i) =  bed(i) - vol/dx(i)          
+              dbedself(i) = dbedself(i) - vol/dx(i)
             endif
           else
-            if(ncw.le.ncells.and.nce.le.ncells) then     !interior cell  
+            if(ncw.le.ncells.and.nce.le.ncells) then     !interior cell
               vol = qsx(i)*tsed_elapse
-              bed(i) =  bed(i) + vol/dx(i)
-              bed(ncw) =  bed(ncw) - vol/dx(ncw)  
-              elseif(ncw.gt.ncells.and.nce.le.ncells) then  !out of the domain 
+              dbedself(i) = dbedself(i) + vol/dx(i)
+              pushW(i) = -vol/dx(ncw)
+              elseif(ncw.gt.ncells.and.nce.le.ncells) then  !out of the domain
               vol = qsx(i)*tsed_elapse
-              bed(i) =  bed(i) + vol/dx(i)                     
+              dbedself(i) = dbedself(i) + vol/dx(i)
             endif
           endif
           if(qsy(i).gt.0) then
             if(ncn.le.ncells.and.ncs.le.ncells) then
               vol = qsy(i)*tsed_elapse
-              bed(i) = bed(i) - vol/dy(i)
-              bed(ncn) = bed(ncn) + vol/dy(ncn)            
+              dbedself(i) = dbedself(i) - vol/dy(i)
+              pushN(i) = vol/dy(ncn)
             elseif(ncn.gt.ncells.and.ncs.le.ncells) then
               vol = qsy(i)*tsed_elapse
-              bed(i) = bed(i) - vol/dy(i) 
-            endif        
+              dbedself(i) = dbedself(i) - vol/dy(i)
+            endif
           else
             if(ncs.le.ncells.and.ncn.le.ncells) then
               vol = qsy(i)*tsed_elapse
-              bed(i) =  bed(i) + vol/dy(i)
-              bed(ncs) =  bed(ncs) - vol/dy(ncs)  
+              dbedself(i) = dbedself(i) + vol/dy(i)
+              pushS(i) = -vol/dy(ncs)
             elseif(ncs.gt.ncells.and.ncn.le.ncells) then
               vol = qsy(i)*tsed_elapse
-              bed(i) =  bed(i) + vol/dy(i)                    
+              dbedself(i) = dbedself(i) + vol/dy(i)
             endif
           endif
         ENDIF
       enddo
-!$OMP END DO      
-!$OMP END PARALLEL 
+!$OMP END PARALLEL DO
+
+!     phase 2: gather - each cell picks up only what its neighbors pushed toward it
+!$OMP PARALLEL DO PRIVATE (NCN,NCE,NCS,NCW,BEDCHG)
+      do i=1,ncells
+        ncn = cell2cell(1,i)
+        nce = cell2cell(2,i)
+        ncs = cell2cell(3,i)
+        ncw = cell2cell(4,i)
+        bedchg = dbedself(i)
+        if(ncw.le.ncells) bedchg = bedchg + pushE(ncw)  !what west neighbor pushed east into me
+        if(nce.le.ncells) bedchg = bedchg + pushW(nce)  !what east neighbor pushed west into me
+        if(ncs.le.ncells) bedchg = bedchg + pushN(ncs)  !what south neighbor pushed north into me
+        if(ncn.le.ncells) bedchg = bedchg + pushS(ncn)  !what north neighbor pushed south into me
+        bed(i) = bed(i) + bedchg
+      enddo
+!$OMP END PARALLEL DO
 
       !no bed change at cells with flow into the grid
       if(nQstr .gt. 0) then

@@ -170,7 +170,8 @@ module comvarbl
       'GAMMA','CUBISTA','ALVSMART','HOAB',&        !6-9; 2nd-3rd order NVD schemes (gamma family)
       'MINMOD','MUSCL','CHARM','HCUS','HQUICK',&   !10-14; 2nd order TVD schemes
       'OSPRE','KOREN','VAN_ALBADA','SMART'/        !15-18; 2nd order TVD schemes
-    integer:: nsolv  !Matrix solver    
+    integer:: nsolv  !Matrix solver
+    integer:: gmreskmax  !GMRES restart (Krylov subspace) dimension, card-configurable, MEB 2026
     integer:: niter,nprint,maxit,nswp(5)
     integer:: nswp0(5),maxit0,mtime,jtime
     real(ikind):: ctsch,ctsch1,ctsch2,wtsch   !Temporal scheme variables

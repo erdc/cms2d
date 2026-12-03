@@ -40,10 +40,10 @@
     iviscos = 2 !0-user specified, 1-emp, 2-temp and salinity
     isalt = 0   !0-none(default), 1-user specified, 2-initial condition
     iheat = 0   !0-none(default), 1-user specified, 2-initial condition
-    watertemp = 15.0  !Water temperature [ºC]
+    watertemp = 15.0  !Water temperature [ï¿½C]
     watersalt = 35.0  !Water salinity [ppt]
-    rhow = 1025.0   !Water density [kg/m^3] (approximate for 15ºC and 34 ppt)    
-    viscos = 1.1812e-6 !Kinematic water viscosity [m^2/s] (approx for 15ºC and 35 ppt)   
+    rhow = 1025.0   !Water density [kg/m^3] (approximate for 15ï¿½C and 34 ppt)    
+    viscos = 1.1812e-6 !Kinematic water viscosity [m^2/s] (approx for 15ï¿½C and 35 ppt)   
     
     !Wetting and drying
     hmin = 0.05           !Minimum water depth [m]
@@ -130,6 +130,7 @@
     relax(8) = 0.6       !p    !Changed by Wu for better stability
     relaxsor = 1.8
     facpp = 0.2
+    gmreskmax = 3  !GMRES restart (Krylov subspace) dimension, overridable via GMRES_RESTART card, MEB 2026
     
     !Implicit Scheme Convergence thresholds
     rmommaxp     = 1.0e-3 !Divergence
@@ -468,8 +469,14 @@
           nsolv = i
           exit
         endif
-      enddo         
-    
+      enddo
+
+    case('GMRES_RESTART','GMRES_KRYLOV_DIM','GMRES_KMAX')
+      backspace(77)
+      read(77,*) cardname, gmreskmax
+      gmreskmax = max(gmreskmax,1)  !Must be at least 1
+
+
     case('PRESSURE_CORRECTION_FACTOR','PRES_CORR_FAC','PRES_COR_FAC')
       backspace(77) 
       read(77,*) cardname, facpp  

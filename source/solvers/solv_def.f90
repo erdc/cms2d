@@ -44,5 +44,12 @@ module solv_def
     integer:: lfil
     real(ikind):: droptol
     real(ikind):: permtol
-    
+
+    !Multi-color cell grouping, used to parallelize Gauss-Seidel/SOR sweeps
+    !without races (see solv_color_cells). Cells of the same color share no
+    !face-neighbor, so all cells of one color can be updated concurrently;
+    !color_cells(color_ptr(ic):color_ptr(ic+1)-1) lists the cells of color ic.  MEB 2026
+    integer :: ncolors
+    integer, allocatable :: color_ptr(:), color_cells(:)
+
 end module solv_def

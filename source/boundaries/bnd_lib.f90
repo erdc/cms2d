@@ -460,10 +460,24 @@ contains
       real(ikind), pointer :: dat(:, :)
 
       call fileext(datfile, aext)
+      call lowercase(aext)  !fileext doesn't normalize case, and the extension checks below are
+                             !lowercase-only literals - without this, a file with an uppercase or
+                             !mixed-case extension (e.g. "boundary.XYS") would match none of the
+                             !branches below, leaving ntimes (intent(out)) undefined and times/wse
+                             !as dangling pointers - confirmed cause of a floating-invalid crash in
+                             !plagr_fit much later, far removed from this actual root cause.  MEB 2026
       if (aext(1:2) == 'h5') then
 #ifdef XMDF_IO
          call read_dataseth5(datfile, datpath, 'Times', ntimes, times)
-         call read_dataseth5(datfile, datpath, 'Flow', ntimes, fluxes)
+         call read_dataseth5(datfile, datpath, 'Flow', ndat, fluxes)
+         !ntimes gets overwritten by each read_dataseth5 call (intent(out)) - if the Times and
+         !Flow datasets have different lengths, ntimes would silently end up describing Flow's
+         !length while the times array itself is only as long as the Times dataset - plagr_fit
+         !would then read past the end of times().  MEB 2026
+         if (ndat /= ntimes) then
+            call diag_print_error('Flux curve Times and Flow datasets have different lengths', &
+                                  '  File: '//trim(datfile)//', Path: '//trim(datpath))
+         end if
 #else
          call diag_print_error('Cannot read flux time series from *.h5 file without XMDF libraries')
 #endif
@@ -475,6 +489,9 @@ contains
          fluxes(:) = dat(:, 1)
          deallocate (dat)
          times = times/3600.0 + 24.0*(tjuldaybegflux - tjulday0) !Note conversion to hours
+      else
+         call diag_print_error('Unrecognized flux time series file extension: '//trim(aext)// &
+                                ' (expected .h5, .xys, or .tsd) for file: '//trim(datfile))
       end if
 
       return
@@ -508,10 +525,24 @@ contains
       real(ikind), pointer :: dat(:, :)
 
       call fileext(datfile, aext)
+      call lowercase(aext)  !fileext doesn't normalize case, and the extension checks below are
+                             !lowercase-only literals - without this, a file with an uppercase or
+                             !mixed-case extension (e.g. "boundary.XYS") would match none of the
+                             !branches below, leaving ntimes (intent(out)) undefined and times/wse
+                             !as dangling pointers - confirmed cause of a floating-invalid crash in
+                             !plagr_fit much later, far removed from this actual root cause.  MEB 2026
       if (aext(1:2) == 'h5') then
 #ifdef XMDF_IO
          call read_dataseth5(datfile, datpath, 'Offset_Times', ntimes, times)
-         call read_dataseth5(datfile, datpath, 'Offset', ntimes, wseoffset)
+         call read_dataseth5(datfile, datpath, 'Offset', ndat, wseoffset)
+         !ntimes gets overwritten by each read_dataseth5 call (intent(out)) - if the Offset_Times
+         !and Offset datasets have different lengths, ntimes would silently end up describing
+         !Offset's length while the times array itself is only as long as the Offset_Times
+         !dataset - plagr_fit would then read past the end of times().  MEB 2026
+         if (ndat /= ntimes) then
+            call diag_print_error('Wse offset curve Offset_Times and Offset datasets have different lengths', &
+                                  '  File: '//trim(datfile)//', Path: '//trim(datpath))
+         end if
 #else
          call diag_print_error('Cannot read wse offset time series from *.h5 file without XMDF libraries')
 #endif
@@ -523,6 +554,9 @@ contains
          wseoffset = dat(:, 1)
          deallocate (dat)
          times = times/3600.0 + 24.0*(tjuldaybegwse - tjulday0) !Note conversions to hours
+      else
+         call diag_print_error('Unrecognized wse offset time series file extension: '//trim(aext)// &
+                                ' (expected .h5, .xys, or .tsd) for file: '//trim(datfile))
       end if
 
       return
@@ -557,10 +591,25 @@ contains
       real(ikind), pointer :: dat(:, :)
 
       call fileext(datfile, aext)
+      call lowercase(aext)  !fileext doesn't normalize case, and the extension checks below are
+                             !lowercase-only literals - without this, a file with an uppercase or
+                             !mixed-case extension (e.g. "boundary.XYS") would match none of the
+                             !branches below, leaving ntimes (intent(out)) undefined and times/wse
+                             !as dangling pointers - confirmed cause of a floating-invalid crash in
+                             !plagr_fit much later, far removed from this actual root cause.  MEB 2026
       if (aext(1:2) == 'h5') then
 #ifdef XMDF_IO
          call read_dataseth5(datfile, datpath, 'Times', ntimes, times)
-         call read_dataseth5(datfile, datpath, 'WaterLevel', ntimes, wse)
+         call read_dataseth5(datfile, datpath, 'WaterLevel', ndat, wse)
+         !ntimes gets overwritten by each read_dataseth5 call (intent(out)) - if the Times and
+         !WaterLevel datasets have different lengths (e.g. an out-of-sync edit to the boundary
+         !curve), ntimes would silently end up describing WaterLevel's length while the times
+         !array itself is only as long as the Times dataset - plagr_fit would then read past the
+         !end of times(). Catch the mismatch here instead.  MEB 2026
+         if (ndat /= ntimes) then
+            call diag_print_error('Water level curve Times and WaterLevel datasets have different lengths', &
+                                  '  File: '//trim(datfile)//', Path: '//trim(datpath))
+         end if
 #else
          call diag_print_error('Cannot read single wse time series from *.h5 file without XMDF libraries')
 #endif
@@ -572,6 +621,9 @@ contains
          wse = dat(:, 1)
          deallocate (dat)
          times = times/3600.0 + 24.0*(tjuldaybegwse - tjulday0) !Note conversions to hours
+      else
+         call diag_print_error('Unrecognized single water level file extension: '//trim(aext)// &
+                                ' (expected .h5, .xys, or .tsd) for file: '//trim(datfile))
       end if
 
       return
@@ -604,6 +656,12 @@ contains
       character(len=10) :: aext
 
       call fileext(datfile, aext)
+      call lowercase(aext)  !fileext doesn't normalize case, and the extension checks below are
+                             !lowercase-only literals - without this, a file with an uppercase or
+                             !mixed-case extension (e.g. "boundary.XYS") would match none of the
+                             !branches below, leaving ntimes (intent(out)) undefined and times/wse
+                             !as dangling pointers - confirmed cause of a floating-invalid crash in
+                             !plagr_fit much later, far removed from this actual root cause.  MEB 2026
       if (aext(1:2) == 'h5') then
 #ifdef XMDF_IO
          call read_multiwseh5(datfile, datpath, nstrcells, icells, ntimes, times, wsedata)
@@ -618,6 +676,9 @@ contains
                                   '  Number of time-series curves must be equal to the number of boundary cells')
          end if
          times = times/3600.0 + 24.0*(tjuldaybegwse - tjulday0) !Note conversions to hours
+      else
+         call diag_print_error('Unrecognized multiple water level file extension: '//trim(aext)// &
+                                ' (expected .h5 or .tsd) for file: '//trim(datfile))
       end if
 
       return
@@ -652,6 +713,12 @@ contains
       real(ikind), pointer :: veldata(:, :)
 
       call fileext(datfile, aext)
+      call lowercase(aext)  !fileext doesn't normalize case, and the extension checks below are
+                             !lowercase-only literals - without this, a file with an uppercase or
+                             !mixed-case extension (e.g. "boundary.XYS") would match none of the
+                             !branches below, leaving ntimes (intent(out)) undefined and times/wse
+                             !as dangling pointers - confirmed cause of a floating-invalid crash in
+                             !plagr_fit much later, far removed from this actual root cause.  MEB 2026
       if (aext(1:2) == 'h5') then
 #ifdef XMDF_IO
          call read_multivelh5(datfile, datpath, nstrcells, icells, ntimes, times, udata, vdata)
@@ -677,6 +744,9 @@ contains
          end do
          deallocate (veldata)
          times = times/3600.0 + 24.0*(tjuldaybegvel - tjulday0) !Note conversions to hours
+      else
+         call diag_print_error('Unrecognized multiple velocity file extension: '//trim(aext)// &
+                                ' (expected .h5 or .tsd) for file: '//trim(datfile))
       end if
 
       return

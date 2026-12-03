@@ -1699,6 +1699,7 @@
        integer :: iriv, iwse, icsh, korient, id1, id2, ibnd, ipar, idpar, kk
        integer :: itide    !adding a descriptive loop control variable for the tidal and harmonic cell strings
        character(len=10) :: aext, asc_ibnd
+       logical :: isnankind !External function, used to trim trailing NaN entries from boundary time series, MEB 2026
        real(ikind) :: dep, cosang, sinang, val, distx, disty, tjuldaypar, xtrapdist, local_angle, ang_diff
        integer :: ibndtemp(ncellsD)
        real(ikind), allocatable :: valtemp(:, :)
@@ -1867,6 +1868,27 @@
           if (len_trim(H_str(iwse)%wsefile) > 0) then
              call read_snglwsedata(H_str(iwse)%wsefile, H_str(iwse)%wsepath, &
                                    H_str(iwse)%ntimes, H_str(iwse)%times, H_str(iwse)%wsecurv)
+
+             !Trim trailing NaN entries (e.g. from an incomplete source feed such as a live
+             !gauge record whose last reading(s) weren't available at export time) instead of
+             !leaving them in place, where they later crash the temporal interpolation in
+             !plagr_fit with a floating-invalid exception.  MEB 2026
+             k = H_str(iwse)%ntimes
+             do while (k > 1)
+                if (.not. (isnankind(H_str(iwse)%times(k)) .or. isnankind(H_str(iwse)%wsecurv(k)))) exit
+                k = k - 1
+             end do
+             if (k < H_str(iwse)%ntimes) then
+                write (msg2, '(A,I0,A,I0,A)') 'Boundary ', iwse, ': trimmed ', H_str(iwse)%ntimes - k, &
+                   ' trailing NaN entries from water level time series'
+                call diag_print_warning('Water level time series contains invalid trailing data', msg2, &
+                                        '  File: '//trim(H_str(iwse)%wsefile))
+                H_str(iwse)%ntimes = k
+                if (isnankind(H_str(iwse)%times(k)) .or. isnankind(H_str(iwse)%wsecurv(k))) then
+                   call diag_print_error('Water level time series contains only NaN values', &
+                                         '  File: '//trim(H_str(iwse)%wsefile))
+                end if
+             end if
 
              !Check Interpolation order
              H_str(iwse)%nti = max(min(H_str(iwse)%nti, H_str(iwse)%ntimes - 1), 1)
@@ -4080,17 +4102,21 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
           if (Q_str(iriv)%ifluxmode == 1) then !Constant
              Q_str(iriv)%qflux = Q_str(iriv)%qfluxconst
           elseif (Q_str(iriv)%ifluxmode == 2) then !Time-series
-             call plagr_fit(Q_str(iriv)%ntimes, Q_str(iriv)%times, timehrs, nb, lb, Q_str(iriv)%nti, np, Q_str(iriv)%inc)
-             Q_str(iriv)%qflux = sum(lb(1:np + 1)*Q_str(iriv)%qcurv(Q_str(iriv)%inc:Q_str(iriv)%inc + np))
+             if (Q_str(iriv)%ntimes > 0) then !Guard added to avoid plagr_fit reading an empty time array, MEB 2026
+                call plagr_fit(Q_str(iriv)%ntimes, Q_str(iriv)%times, timehrs, nb, lb, Q_str(iriv)%nti, np, Q_str(iriv)%inc)
+                Q_str(iriv)%qflux = sum(lb(1:np + 1)*Q_str(iriv)%qcurv(Q_str(iriv)%inc:Q_str(iriv)%inc + np))
+             end if
           elseif (Q_str(iriv)%ifluxmode == 3) then !Stage-Flow curve
-             stagebnd = 0.0
-             do j = 1, Q_str(iriv)%ncells
-                stagebnd = stagebnd + h(Q_str(iriv)%cells(j))
-             end do
-             stagebnd = stagebnd/real(Q_str(iriv)%ncells, kind=ikind)
-             k = 0
-             call plagr_fit(Q_str(iriv)%nstages, Q_str(iriv)%stage, stagebnd, nb, lb, 1, np, k)
-             Q_str(iriv)%qflux = plagr_eval(Q_str(iriv)%nstages, Q_str(iriv)%rflow, nb, lb, np, k)
+             if (Q_str(iriv)%nstages > 0) then !Guard added to avoid plagr_fit reading an empty stage array, MEB 2026
+                stagebnd = 0.0
+                do j = 1, Q_str(iriv)%ncells
+                   stagebnd = stagebnd + h(Q_str(iriv)%cells(j))
+                end do
+                stagebnd = stagebnd/real(Q_str(iriv)%ncells, kind=ikind)
+                k = 0
+                call plagr_fit(Q_str(iriv)%nstages, Q_str(iriv)%stage, stagebnd, nb, lb, 1, np, k)
+                Q_str(iriv)%qflux = plagr_eval(Q_str(iriv)%nstages, Q_str(iriv)%rflow, nb, lb, np, k)
+             end if
           end if
           Q_str(iriv)%qflux = ramp*Q_str(iriv)%qflux  !Initial condition is set to zero
        end do
@@ -4115,9 +4141,11 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
              if (TH_str(iwse)%ioffsetmode == 1) then !Constant (hli,10/05/17)
                 wsebnd = wsebnd + TH_str(iwse)%wseoffset !Add Offset
              elseif (TH_str(iwse)%ioffsetmode == 2) then !Time-series
+               if (TH_str(iwse)%ntimesoffset > 0) then !Guard added to avoid plagr_fit reading an empty time array, MEB 2026
 call plagr_fit(TH_str(iwse)%ntimesoffset, TH_str(iwse)%offsettimes, timehrs, nb, lb, TH_str(iwse)%nti, np, TH_str(iwse)%inc)  !hli(10/06/17)
 TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(iwse)%inc:TH_str(iwse)%inc + np))           !hli(10/06/17)
-                wsebnd = wsebnd + TH_str(iwse)%wsecurveoffset
+                 wsebnd = wsebnd + TH_str(iwse)%wsecurveoffset
+               end if
              end if
              TH_str(iwse)%wsebnd(j) = (1.0 - ramp)*TH_str(iwse)%wsebnd0(j) &
                                       + ramp*(wsebnd + TH_str(iwse)%wsevar(j))
@@ -4140,9 +4168,11 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
           if (H_str(iwse)%ioffsetmode == 1) then !Constant (hli,01/19/17)
              wsebnd = wsebnd + H_str(iwse)%wseoffset !Add Offset
           elseif (H_str(iwse)%ioffsetmode == 2) then !Time-series
-            call plagr_fit(H_str(iwse)%ntimesoffset, H_str(iwse)%offsettimes, timehrs, nb, lb, H_str(iwse)%nti, np, H_str(iwse)%inc)
-             H_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*H_str(iwse)%offsetcurve(H_str(iwse)%inc:H_str(iwse)%inc + np))
-             wsebnd = wsebnd + H_str(iwse)%wsecurveoffset
+            if (H_str(iwse)%ntimesoffset > 0) then !Guard added to avoid plagr_fit reading an empty time array, MEB 2026
+              call plagr_fit(H_str(iwse)%ntimesoffset, H_str(iwse)%offsettimes, timehrs, nb, lb, H_str(iwse)%nti, np, H_str(iwse)%inc)
+              H_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*H_str(iwse)%offsetcurve(H_str(iwse)%inc:H_str(iwse)%inc + np))
+              wsebnd = wsebnd + H_str(iwse)%wsecurveoffset
+            end if
           end if
 !      wsebnd = wsebnd + H_str(iwse)%wseoffset !Add Offset
           do j = 1, H_str(iwse)%ncells
@@ -4153,28 +4183,32 @@ TH_str(iwse)%wsecurveoffset = sum(lb(1:np + 1)*TH_str(iwse)%offsetcurve(TH_str(i
 !--- Multiple Water Level BC (Type 4=MH) ----------------------------------------
        do iwse = 1, nMHstr  !for each cell string
           !Temporal interpolations
-          call plagr_fit(MH_str(iwse)%ntimes, MH_str(iwse)%times, timehrs, nb, lb, MH_str(iwse)%nti, np, MH_str(iwse)%inc)
-          do j = 1, MH_str(iwse)%ncells   !for each cell in string
-             MH_str(iwse)%wsebnd(j) = sum(lb(1:np + 1)*MH_str(iwse)%wsedata(MH_str(iwse)%inc:MH_str(iwse)%inc + np, j))
-             MH_str(iwse)%wsebnd(j) = MH_str(iwse)%wsebnd(j) + MH_str(iwse)%wseoffset !Add offset here
-             MH_str(iwse)%wsebnd(j) = ramp*MH_str(iwse)%wsebnd(j) + (1.0 - ramp)*MH_str(iwse)%wsebnd0(j) !Ramp
-          end do !j
+          if (MH_str(iwse)%ntimes > 0) then !Guard added to avoid plagr_fit reading an empty time array, MEB 2026
+            call plagr_fit(MH_str(iwse)%ntimes, MH_str(iwse)%times, timehrs, nb, lb, MH_str(iwse)%nti, np, MH_str(iwse)%inc)
+            do j = 1, MH_str(iwse)%ncells   !for each cell in string
+               MH_str(iwse)%wsebnd(j) = sum(lb(1:np + 1)*MH_str(iwse)%wsedata(MH_str(iwse)%inc:MH_str(iwse)%inc + np, j))
+               MH_str(iwse)%wsebnd(j) = MH_str(iwse)%wsebnd(j) + MH_str(iwse)%wseoffset !Add offset here
+               MH_str(iwse)%wsebnd(j) = ramp*MH_str(iwse)%wsebnd(j) + (1.0 - ramp)*MH_str(iwse)%wsebnd0(j) !Ramp
+            end do !j
+          end if
        end do !iwse
 
 !--- Multiple Water Level and Velocity BC (Type 5=MHV) --------------------------
        do iwse = 1, nMHVstr  !for each cell string
           !Temporal interpolations
+          if (MHV_str(iwse)%ntimeswse > 0 .and. MHV_str(iwse)%ntimesvel > 0) then !Guard added to avoid plagr_fit reading an empty time array, MEB 2026
     call plagr_fit(MHV_str(iwse)%ntimeswse, MHV_str(iwse)%timeswse, timehrs, nb, lb, MHV_str(iwse)%ntivel, np, MHV_str(iwse)%incwse)
    call plagr_fit(MHV_str(iwse)%ntimesvel, MHV_str(iwse)%timesvel, timehrs, nb, lb2, MHV_str(iwse)%ntivel, np, MHV_str(iwse)%incvel)
-          do j = 1, MHV_str(iwse)%ncells   !for each cell in string
-             MHV_str(iwse)%wsebnd(j) = sum(lb(1:np + 1)*MHV_str(iwse)%wsedata(MHV_str(iwse)%incwse:MHV_str(iwse)%incwse + np, j))
-             MHV_str(iwse)%ubnd(j) = sum(lb(1:np + 1)*MHV_str(iwse)%udata(MHV_str(iwse)%incvel:MHV_str(iwse)%incvel + np, j))
-             MHV_str(iwse)%vbnd(j) = sum(lb2(1:np + 1)*MHV_str(iwse)%vdata(MHV_str(iwse)%incvel:MHV_str(iwse)%incvel + np, j))
-             MHV_str(iwse)%wsebnd(j) = MHV_str(iwse)%wsebnd(j) + MHV_STR(iwse)%wseoffset !Add offset here
-             MHV_str(iwse)%wsebnd(j) = ramp*MHV_str(iwse)%wsebnd(j) + (1.0 - ramp)*MHV_str(iwse)%wsebnd0(j)
-             MHV_str(iwse)%ubnd(j) = ramp*MHV_str(iwse)%ubnd(j) + (1.0 - ramp)*MHV_str(iwse)%ubnd0(j)
-             MHV_str(iwse)%vbnd(j) = ramp*MHV_str(iwse)%vbnd(j) + (1.0 - ramp)*MHV_str(iwse)%vbnd0(j)
-          end do
+            do j = 1, MHV_str(iwse)%ncells   !for each cell in string
+               MHV_str(iwse)%wsebnd(j) = sum(lb(1:np + 1)*MHV_str(iwse)%wsedata(MHV_str(iwse)%incwse:MHV_str(iwse)%incwse + np, j))
+               MHV_str(iwse)%ubnd(j) = sum(lb(1:np + 1)*MHV_str(iwse)%udata(MHV_str(iwse)%incvel:MHV_str(iwse)%incvel + np, j))
+               MHV_str(iwse)%vbnd(j) = sum(lb2(1:np + 1)*MHV_str(iwse)%vdata(MHV_str(iwse)%incvel:MHV_str(iwse)%incvel + np, j))
+               MHV_str(iwse)%wsebnd(j) = MHV_str(iwse)%wsebnd(j) + MHV_STR(iwse)%wseoffset !Add offset here
+               MHV_str(iwse)%wsebnd(j) = ramp*MHV_str(iwse)%wsebnd(j) + (1.0 - ramp)*MHV_str(iwse)%wsebnd0(j)
+               MHV_str(iwse)%ubnd(j) = ramp*MHV_str(iwse)%ubnd(j) + (1.0 - ramp)*MHV_str(iwse)%ubnd0(j)
+               MHV_str(iwse)%vbnd(j) = ramp*MHV_str(iwse)%vbnd(j) + (1.0 - ramp)*MHV_str(iwse)%vbnd0(j)
+            end do
+          end if
        end do ! end of each cell string
 
 !--- Parent Solutions --------------------------------------------------------------------

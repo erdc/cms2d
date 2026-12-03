@@ -613,7 +613,7 @@
     enddo
 !$OMP END DO
 !--- Telescoping Grids --------------------------------------
-!$OMP DO PRIVATE(i,ii,k,nck,jcn,phinorm,phid,phic,dndphin)
+!$OMP DO PRIVATE(i,ii,j,k,nck,jcn,phinorm,phid,phic,dndphin)
     do ii=1,ncellsimple !Regular/simple cells
       i=idcellsimple(ii)
       if(iwet(i)==0) cycle
@@ -1927,55 +1927,56 @@
     return
     end subroutine defcorgammagradvecold
 
-!**************************************************    
+!**************************************************
     function isnankind(a) result(nan)
 ! Portable isnan function for arbitrary precision
+!
+! Note: the classic "a/=a" NaN test is NOT safe under this project's
+! strict floating-point exception trapping (FloatingPointExceptionHandling
+! ="fpe0") - the comparison itself can raise the invalid-operation trap,
+! crashing exactly when asked to check a genuinely-NaN value (i.e. the one
+! case this function exists to handle). ieee_is_nan is a standard,
+! non-signaling query intended for exactly this use and does not raise
+! further exceptions.  MEB 2026
 !**************************************************
     use prec_def, only: ikind
-    
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_nan
+
     implicit none
-    real(ikind),intent(in) :: a 
+    real(ikind),intent(in) :: a
     logical :: nan
-    
-    if(a/=a)then 
-      nan = .true. 
-    else 
-      nan = .false. 
-    endif 
-    
+
+    nan = ieee_is_nan(a)
+
     end function isnankind
-    
-!**************************************************    
+
+!**************************************************
     function isnansingle(a) result(nan)
 ! Portable isnan function for arbitrary precision
+! See isnankind above for why ieee_is_nan is used instead of "a/=a".  MEB 2026
 !**************************************************
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_nan
     implicit none
-    real(4),intent(in) :: a 
+    real(4),intent(in) :: a
     logical :: nan
-    
-    if(a/=a)then 
-      nan = .true. 
-    else 
-      nan = .false. 
-    endif 
-    
+
+    nan = ieee_is_nan(a)
+
     end function isnansingle
-    
-!**************************************************    
+
+!**************************************************
     function isnandouble(a) result(nan)
 ! Portable isnan function for arbitrary precision
+! See isnankind above for why ieee_is_nan is used instead of "a/=a".  MEB 2026
 !**************************************************
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_nan
     implicit none
-    real(8),intent(in) :: a 
+    real(8),intent(in) :: a
     logical :: nan
-    
-    if(a/=a)then 
-      nan = .true. 
-    else 
-      nan = .false. 
-    endif 
-    
-    end function isnandouble    
+
+    nan = ieee_is_nan(a)
+
+    end function isnandouble
 
 !*****************************************************************************    
     function adbk(n,a,b) result(res)

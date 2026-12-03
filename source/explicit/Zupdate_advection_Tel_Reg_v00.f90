@@ -91,7 +91,7 @@
      !i=3973         
      !write(*,"(9i6)")i,cellfaces(:,3973)          
 
-!$omp do private(i,id1,id2,vadvectp1,fluxEXP,diff_t,vadvectm3,diff_p1,dxt,depth_t,diff_p,c15,c25,cadv5)
+!$omp do private(i,id1,id2,advf1,vadvectp1,fluxEXP,diff_t,vadvectm3,diff_p1,dxt,depth_t,diff_p,c15,c25,cadv5)
      do ii=1,numREGYfaces
        i=REGYfaces(ii) 
        id1 = yface_cells(1,i)

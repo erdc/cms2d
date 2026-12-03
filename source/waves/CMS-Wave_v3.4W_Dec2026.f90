@@ -10078,7 +10078,12 @@ END SUBROUTINE SetPath_inline
     allocate( exx(igpx,jgpx),eyy(igpx,jgpx) )
     allocate( dvarxx(ipmx),dvaryy(jpmx) )                        
     allocate( depin(ipmx,jpmx),etain(ipmx,jpmx) )
-    allocate( uin(ipmx,jpmx),vin(ipmx,jpmx) )    
+    allocate( uin(ipmx,jpmx),vin(ipmx,jpmx) )
+    !Reverted to unconditional allocation, MEB 2026: irs can still be forced up to 1 or 2
+    !well after this point (e.g. noptset==3 steering mode, or ijstruc2>=1 - neither of which
+    !is known yet here), so gating this allocation on irs's value at this point caused an
+    !access violation in sxycalc_inline for steering runs. Not worth the crash risk for the
+    !modest memory savings.
     allocate( sxx(ipmx,jpmx),sxy(ipmx,jpmx),syy(ipmx,jpmx) )
     allocate( wxrs(ipmx,jpmx),wyrs(ipmx,jpmx) )
     allocate( sxxx(ipmx,jpmx),sxyx(ipmx,jpmx) )

@@ -1,7 +1,7 @@
 What's New
 ==========
 
-v5.4.9 (02 December 2026)
+v5.5.0 (03 December 2026)
 -------------------------
 
 Changes
@@ -22,8 +22,13 @@ Changes
 * CMS-Wave: Added explicit type declarations for 171 names that were typed implicitly, and added IMPLICIT NONE to the four routines that lacked it. omp_get_max_threads is now declared as an integer function. It was an implicitly typed real function, so its integer result could be read incorrectly. Model results are unchanged by the declarations.
 * Windows (Intel) build settings: the Release configuration now uses /arch:CORE-AVX2 instead of /arch:SSE3 and /fp:precise instead of /fp:strict, which runs the L05 and L08 tests about 3-6% faster (L10 is unchanged). The program now requires a CPU with AVX2 (Intel Haswell, 2013, or newer, or the AMD equivalent). The test results are bit-identical to the previous settings. The L08 test results were regenerated because the previous ones came from a run that varied from run to run.
 * Debug build (Intel): added /IGNORE:4099 to the linker options to remove the 187 'PDB not found' warnings for the XMDF and HDF5 libraries.
-* BiCGSTAB solver: the OpenMP sum reductions were replaced by fixed-order block sums (as for GMRES), so the results no longer depend on the number of threads (tested with 1 and 2 threads). The Gauss-Seidel and Gauss-Seidel-SOR solvers update values in place, so their results can still vary slightly with the number of threads and between runs.
+* BiCGSTAB solver: the OpenMP sum reductions were replaced by fixed-order block sums (as for GMRES), so the results no longer depend on the number of threads (tested with 1 and 2 threads). The Gauss-Seidel and Gauss-Seidel-SOR solvers now use a colored sweep, described below, and are also independent of the number of threads.
 * Solver source files: the Visual Studio projects compiled solvers_lib.f90 while CMake compiled nine separate files (gauss-seidel, iccg, iccgstab, ilu0, ilutp, pbicgstab, pgmres, sip, sparse) with identical code. CMake now also uses solvers_lib.f90, and the nine duplicate files were removed, so each solver routine exists once.
+* The Gauss-Seidel and Gauss-Seidel-SOR solvers now sweep the cells in colors (cells of one color have no neighbors of the same color) instead of in a parallel loop that updated values in place. This removes a data race, keeps the sweeps parallel, and makes the results independent of the number of threads and of thread timing (tested on L10: bit-identical with 1 and 2 threads and between runs).
+* The GMRES restart (Krylov subspace) dimension can now be set with the new GMRES_RESTART card (aliases GMRES_KRYLOV_DIM and GMRES_KMAX). The default remains 3, so existing results do not change. The norm of the initial residual in each GMRES restart is computed with the same fixed-order block sum as the other dot products (a REDUCTION clause that had been disabled is not used) so the GMRES results stay independent of the number of threads.
+* Fixed remaining OpenMP data races found in a full-code audit: the sediment wetting/drying and bed change routines, the avalanche routine and the explicit sediment transport routines wrote to dry or ghost cells and to neighboring cells from several threads at once, and are now restructured as compute-then-gather loops or use atomic or critical updates. Missing PRIVATE loop variables were added in the schemes and explicit advection routines, a missing PARALLEL region wrapper was restored in the explicit sediment code, and an I/O write inside an OpenMP block was fixed.
+* Bug fix: The gradient correction in the derivative routines read the gradient array that was being updated by the same loop instead of the saved copy of the gradient, and used a transposed weight index for the y component. This could change the y gradients, and so the results, depending on the cell order and the number of threads.
+* Bug fix: A water level boundary time series that ended with NaN values caused a floating invalid exception. The trailing NaN values are now trimmed with a warning. Added missing bounds checks before several time series interpolation calls, a check for time series datasets whose length does not match the time dataset in XMDF boundary files, and case-insensitive file extension checks (for example .XYS). The isnankind, isnansingle and isnandouble functions now use the ieee_is_nan intrinsic because the a/=a test is not reliable with floating point exception trapping.
 
 
 v5.4.8 (14 September 2026)

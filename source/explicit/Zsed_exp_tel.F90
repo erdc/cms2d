@@ -174,8 +174,8 @@
 
 
     !=== Solve each NET A-D equation =====================
-    do ks=1,nsed   
-!$OMP DO 
+    do ks=1,nsed
+!$OMP PARALLEL DO
       do i=1,numxfaces
         if(xSedTransQ(i) .gt. 0) then
           xface_flux(i) = xSedTransQ(i)*Ctk(xface_cells(2,i),ks)*xface_length(i)
@@ -183,9 +183,9 @@
           xface_flux(i) = xSedTransQ(i)*Ctk(xface_cells(1,i),ks)*xface_length(i)
         endif
       enddo
-!$OMP END DO
+!$OMP END PARALLEL DO
 
-!$OMP DO 
+!$OMP PARALLEL DO
       do i=1,numyfaces
         if(ySedTransQ(i) .gt. 0) then
           yface_flux(i) = ySedTransQ(i)*Ctk(yface_cells(2,i),ks)*yface_length(i)
@@ -193,7 +193,7 @@
           yface_flux(i) = ySedTransQ(i)*Ctk(yface_cells(1,i),ks)*yface_length(i)
         endif
       enddo
-!$OMP END DO              
+!$OMP END PARALLEL DO
                             
       Dflux = 0.0
                             
@@ -229,42 +229,50 @@
       enddo
       
 !Diffusion Exchanges (regular cells)   !Chris Reed - 10/20/2016
-!$omp do private(i,id1,id2,DiffT,dxT,area,FluxT)
+!    Dflux is a per-cell accumulator, not a per-face slot: several faces of
+!    the same cell can be processed by different threads at once, all
+!    wanting to add into that cell's Dflux(id) concurrently. ATOMIC makes
+!    each individual update safe without serializing the whole loop.  MEB 2026
+!$omp parallel do private(i,id1,id2,DiffT,dxT,area,FluxT)
       do ii=1,numREGXfaces
-        i=REGXfaces(ii) 
+        i=REGXfaces(ii)
          if(.not. xface_wall(i) .and. xface_wet(i)) then
           id1 = xface_cells(1,i)
           id2 = xface_cells(2,i)
-       
+
           diffT = ((vis(id1)+vis(id2))/2.)/schmidt  !
           dxT = (dx(id1)+dx(id2))/2.
           area = xface_length(i)*(eta(id1)-zb(id1)+eta(id2)-zb(id2))/2.
-          FluxT = -area*diffT*(Ctk(id1,ks)-Ctk(id2,ks))/dxT            
+          FluxT = -area*diffT*(Ctk(id1,ks)-Ctk(id2,ks))/dxT
+!$omp atomic
           Dflux(id1) = Dflux(id1) + FluxT
+!$omp atomic
           Dflux(id2) = Dflux(id2) - FluxT
         endif
       enddo
-!$omp end do 
+!$omp end parallel do
 
-!$omp do private(i,id1,id2,DiffT,dyT,area,FluxT)
+!$omp parallel do private(i,id1,id2,DiffT,dyT,area,FluxT)
       do ii=1,numREGYfaces
-        i=REGYfaces(ii) 
+        i=REGYfaces(ii)
         if(.not. yface_wall(i) .and. yface_wet(i)) then
           id1 = yface_cells(1,i)
-          id2 = yface_cells(2,i)     
-       
+          id2 = yface_cells(2,i)
+
           diffT = ((vis(id1)+vis(id2))/2.)/schmidt  !
           dyT = (dx(id1)+dx(id2))/2.
           area = yface_length(i)*(eta(id1)-zb(id1)+eta(id2)-zb(id2))/2.
-          FluxT = -area*diffT*(Ctk(id1,ks)-Ctk(id2,ks))/dyT            
+          FluxT = -area*diffT*(Ctk(id1,ks)-Ctk(id2,ks))/dyT
+!$omp atomic
           Dflux(id1) = Dflux(id1) + FluxT
-          Dflux(id2) = Dflux(id2) - FluxT           
+!$omp atomic
+          Dflux(id2) = Dflux(id2) - FluxT
         endif
       enddo
-!$omp end do      
+!$omp end parallel do
 
 !advection + source/sink + update
-!$OMP DO PRIVATE (NCE,NCN,VOLN)
+!$OMP PARALLEL DO PRIVATE (NCE,NCN,VOLN)
       do i=1,ncells
         Ctkstar(i,ks)=CtstarP(i,ks) !*pbk(i,ks,1)       
         ncn = cell2cell(1,i)
@@ -282,7 +290,7 @@
           ADSS(i)%vol = voln
         endif
       enddo
-!$OMP END DO          
+!$OMP END PARALLEL DO
 
       do i=1,ncells
         if(active(i,3)) ctk(i,ks) = adss(i)%concn

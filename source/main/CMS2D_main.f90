@@ -46,10 +46,10 @@
     end interface
 
     !NOTE: Change variables below to update CMS header information
-    version  = 5.4           ! CMS version         !For interim version
-    revision = 9             ! Revision number
+    version  = 5.5           ! CMS version         !For interim version
+    revision = 0             ! Revision number
     bugfix   = 0             ! Bugfix number
-    rdate    = '12/02/2026'
+    rdate    = '12/03/2026'
 
     !Manipulate to get major and minor versions - MEB  09/15/2020
     call split_real_to_integers (version, 2, major_version, minor_version)  !Convert version to two integer portions before and after the decimal considering 2 digits of precision.
