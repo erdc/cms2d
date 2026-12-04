@@ -8,14 +8,14 @@ Additional guidance for compilation can be found on this `CIRP wiki page <https:
 
 Windows
 -------
-- Microsoft Visual Studio 2019 (Community version is fine) 
-- Intel oneAPI Base and HPC kits
+- Microsoft Visual Studio 2022 or 2026 (Community version is fine) 
+- Intel oneAPI Base and Fotran kits (2024.1 or later for 2022, 2025.3 or later for 2026)
 - `Get latest CMS 5.5 64-bit executable <https://cirpwiki.info/wiki/CMS_Releases>`_
 
-1) Install MS Visual Studio 2019 or 2022
+1) Install MS Visual Studio 2022 or 2026
 	* Make sure **"Desktop development with C++"** is selected at a minimum
 2) Install Intel oneAPI Base kit (C++ language only)
-3) Install Intel oneAPI HPC kit (adds Fortran)
+3) Install Intel oneAPI Fortran compiler
 
 Note: It has been mentioned there may be an Intel oneAPI Fortran only build which may be possibly used but we have not yet tested it.
 
@@ -28,7 +28,7 @@ Linux
 
 1) Clone repository or unzip CMS Source into a folder. 
 2) Go to the root directory of the repo.  
-3) Type `cmake .` at the prompt    !(do not enter the ` characters) 
+3) Type `cmake .` at the prompt 
 4) Type `make clean` 
 5) Type `make` 
     - This will make the XMDF library and the CMS executable using the XMDF library. 
