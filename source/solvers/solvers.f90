@@ -163,8 +163,10 @@ d1: do k=1,10
             +ss(i)-ap(i)*phi(i))/ap(i)
     enddo
 !$OMP END PARALLEL DO
-    rmom(n)=sqrt(adak(ncells,res)/real(ncells,kind=ikind))   !RMS of normalized residuals   
-    
+    rmom(n)=sqrt(adak(ncells,res)/real(ncells,kind=ikind))   !RMS of normalized residuals
+
+    iconv = 1  !Set before solving so that a solver which diverges (SIP, ICCG) can set it to 0
+
     select case(nsolv)
 !!      case(0)
 !!        call tdma2d(phi,ap,n)
@@ -216,7 +218,6 @@ d1: do k=1,10
         endif
     end select
 
-    iconv = 1
     if(debug_mode)then
       do i=1,ncells
         if(isnankind(phi(i)))then         

@@ -652,8 +652,8 @@
     use geo_def,   only: zb,azimuth_fl,zb0
     use cms_def,   only: noptwse,noptvel,noptzb,nsteer,dtsteer
     use sed_def,   only: sedtrans
-    use flow_def,  only: u,v,p,hdry,hdry,us,vs,grav,gravinv
-    use comvarbl,  only: ctime
+    use flow_def,  only: u,v,p,eta,hdry,hdry,us,vs,grav,gravinv
+    use comvarbl,  only: ctime,nfsch
     use const_def, only: deg2rad
     use global_inline, only: IGPX,JGPX,IPMX,JPMX,KOMX,NPF   !Lihwa recommends  12/18/2020
     use flow_wavegrid_def
@@ -745,6 +745,13 @@
     end select
     
     !---Water levels ------------
+    !Pressures on the flow grid. The explicit scheme solves for eta and frees p at startup.
+    if(nfsch==1)then
+      varflow(:) = eta(:)*grav
+    else
+      varflow(:) = p(:)
+    endif
+
     select case(noptwse)
     case(0) !None
       call diag_print_message('   wse(wave_time,wave_grid) = 0.0 m')
@@ -760,7 +767,7 @@
         
     case(1) !Last time step
       call diag_print_message('   wse(wave_time,wave_grid) = wse(flow_time,flow_grid)')
-      call interp_scal_flwav(p,etawave,3) !Notes: ***** etawave is pressure here ****, Extrapolated out
+      call interp_scal_flwav(varflow,etawave,3) !Notes: ***** etawave is pressure here ****, Extrapolated out
 
       !Convert p to eta and check dry cells
 !$OMP PARALLEL DO PRIVATE(i,j) COLLAPSE(2)        
@@ -787,7 +794,7 @@
       write(msg,*)            '   tide(flow_time) = ',tide1,'tide(wave_time) = ', tide2,' m'
       call diag_print_message('   wse(wave_time,wave_grid) = wse(flow_time,flow_grid)',&
                               '            + tide(wave_time) - tide(flow_time)',msg)
-      call interp_scal_flwav(p,etawave,3) !Notes: ***** etawave is pressure here ****, Extrapolated
+      call interp_scal_flwav(varflow,etawave,3) !Notes: ***** etawave is pressure here ****, Extrapolated
       
       !Convert p to eta and check dry cells
 !$OMP PARALLEL DO PRIVATE(i,j) COLLAPSE(2)         
@@ -1629,14 +1636,17 @@
     integer :: i !,k
     !real(ikind) :: wavestrnorm
     real*4 :: uu,vv,om,d,q,cw,cg,sg,akk !used for wccg, must be single     
+    real(ikind), parameter :: hwmin = 0.01_ikind  !Minimum depth, same as the wave model uses
+    real(ikind) :: hw  !Water depth limited to be at least hwmin. The explicit scheme has h<=0 in dry cells.
 
 !$OMP PARALLEL    
-!$OMP DO PRIVATE(i,q,d,uu,vv,om,cw,cg,sg,akk)
+!$OMP DO PRIVATE(i,q,d,uu,vv,om,cw,cg,sg,akk,hw)
     do i=1,ncells       
        !Wave length and Orbital velocity 
-       Whgt(i)=min(Whgt(i),0.88*h(i)) !limit wave height ******************
+       hw=max(h(i),hwmin)  !Dry cells can have zero or negative h (explicit), which cannot go in the wave dispersion routine
+       Whgt(i)=min(Whgt(i),0.88*hw) !limit wave height ******************
        om=twopi/Wper(i)       
-       q=Wang(i); d=h(i); uu=u(i); vv=v(i);
+       q=Wang(i); d=hw; uu=iwet(i)*u(i); vv=iwet(i)*v(i)  !Currents in dry cells are not used
        call wccg_inline(q,d,uu,vv,om,cw,cg,sg,akk) !Wave-current interaction   !Lihwa 12/18/2020
        Wlen(i)=twopi/akk
        
@@ -1646,28 +1656,30 @@
        Whgt(i)=iwet(i)*Whgt(i)
        
        !Orbital velocities (includes ramp and wet/dry through Whgt)
-       Worb(i)=waveorb_linear(h(i),Whgt(i),Wper(i),Wlen(i))
-       Worbrep(i)=waveorbrep_ss87(grav,h(i),Whgt(i),Wper(i)) !More accurate   
+       Worb(i)=waveorb_linear(hw,Whgt(i),Wper(i),Wlen(i))
+       Worbrep(i)=waveorbrep_ss87(grav,hw,Whgt(i),Wper(i)) !More accurate   
     enddo
 !$OMP END DO
 
     !Wave flux velocity
     if(waveflux)then
       if(roller .and. rolflux)then
-!$OMP DO PRIVATE(i,q,cw)
+!$OMP DO PRIVATE(i,q,cw,hw)
         do i=1,ncells
           cw=Wlen(i)/Wper(i)  
+          hw=max(h(i),hwmin)
           Ssr(i)=iwet(i)*Ssr(i)   
-          q=iwet(i)*(0.0625*grav*Whgt(i)*Whgt(i)+Ssr(i)/rhow)/h(i)/cw
+          q=iwet(i)*(0.0625*grav*Whgt(i)*Whgt(i)+Ssr(i)/rhow)/hw/cw
           us(i)=q*Wunitx(i)
           vs(i)=q*Wunity(i)
         enddo
 !$OMP END DO
       else
-!$OMP DO PRIVATE(i,q,cw)
+!$OMP DO PRIVATE(i,q,cw,hw)
         do i=1,ncells
           cw=Wlen(i)/Wper(i)  
-          q=iwet(i)*0.0625*grav*Whgt(i)*Whgt(i)/h(i)/cw !Stokes velocity 
+          hw=max(h(i),hwmin)
+          q=iwet(i)*0.0625*grav*Whgt(i)*Whgt(i)/hw/cw !Stokes velocity 
           us(i)=q*Wunitx(i)
           vs(i)=q*Wunity(i)
         enddo

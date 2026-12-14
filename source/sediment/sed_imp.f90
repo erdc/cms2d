@@ -37,6 +37,7 @@
     !real(ikind) :: val,chgpbk,chgCtk
     real(ikind) :: chgpbk,chgCtk,tempovar   !Modified by Wu
     logical :: convCtk,convpbk
+    logical :: solver_failed        !A solver failure has already been reported this time step
     real(ikind) :: tausx,tausy,ustars
 #ifdef DIAG_MODE
     logical :: isnankind
@@ -198,7 +199,8 @@
     !=== Solve each A-D equation =====================
     errCtk0 = 0.0_ikind
     errpbk0 = 0.0_ikind
-    do itersed=1,maxitersed 
+    solver_failed = .false.
+    do itersed=1,maxitersed
         
        if(cohesivesed.and.(itersed.gt.1)) then
          if((methcoherodcr.ge.2).and.(methcoherodcr.le.5)) then
@@ -257,12 +259,15 @@
          call bound_c(ks)
          if(debug_mode) call check_variables(4)
          call solve(acoef,su,sp,rsCtk,Ctk(:,ks),4)
-         if(iconv==0)then 
+         if(iconv==0 .and. .not.solver_failed)then  !Report and write only once per time step
+           write(msg2,'(A,I0,A,F10.3,A)') '  Size class ',ks,' at time =',timehrs,' hours'
+           call diag_print_warning('Sediment transport solver diverged',msg2)
            call write_debug
-         endif    
+           solver_failed = .true.
+         endif
          errCtk = max(rmom(4),errCtk)
          do i=1,ncells
-           rsCtkmax(i) = min(rsCtkmax(i),rsCtk(i)) !calc max residuals
+           rsCtkmax(i) = max(rsCtkmax(i),abs(rsCtk(i))) !calc max residual magnitudes
            Ctk(i,ks) = min(max(Ctk(i,ks),0.0),Cteqmax) !Bound values
          enddo
          !=== Compute gradients

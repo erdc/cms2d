@@ -633,13 +633,13 @@
       !Hydroperiod
       hydper(i) = hydper(i) + iwet(i) 
       
-      !Residuals
-      rsuavg(i) = rsuavg(i) + rsu(i)
-      rsvavg(i) = rsvavg(i) + rsv(i)
-      rspavg(i) = rspavg(i) + rsp(i)
-      rspmax(i) = max(rspmax(i),rsp(i))
-      rsumax(i) = max(rsumax(i),rsu(i))
-      rsvmax(i) = max(rsvmax(i),rsv(i))
+      !Residuals (magnitudes, because the signed values would cancel and the maximum would miss negative values)
+      rsuavg(i) = rsuavg(i) + abs(rsu(i))
+      rsvavg(i) = rsvavg(i) + abs(rsv(i))
+      rspavg(i) = rspavg(i) + abs(rsp(i))
+      rspmax(i) = max(rspmax(i),abs(rsp(i)))
+      rsumax(i) = max(rsumax(i),abs(rsu(i)))
+      rsvmax(i) = max(rsvmax(i),abs(rsv(i)))
       
       !Maximum spatial gradients
       val = sqrt(dpx(i)*dpx(i) + dpy(i)*dpy(i))*gravinv
@@ -985,7 +985,7 @@
       salmax(i) = max(salmax(i),sal(i))
       salmin(i) = min(salmin(i),sal(i))
       salavg(i) = salavg(i) + sal(i)
-      rssalm(i) = rssalm(i) + rssal(i) !Residual (mean of maximums)
+      rssalm(i) = rssalm(i) + abs(rssal(i)) !Residual (mean of magnitudes)
       nsalwet(i) = nsalwet(i) + 1.0    !Count of wet steps, used for the averages
     enddo
 !$OMP END PARALLEL DO

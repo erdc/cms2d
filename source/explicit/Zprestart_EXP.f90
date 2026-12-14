@@ -15,9 +15,13 @@
       use sed_def,   only: rhosed,sedclass,variableD50,sedtrans,poros,dcoeff
       use hot_def,   only: coldstart
       use diag_def,  only: dgunit, dgfile
-          
+      use diag_lib,  only: diag_print_warning
+
       implicit none
       real(ikind) s1,singleD50
+      real(ikind), parameter :: dtwarn = 3.0_ikind    !Hydrodynamic time step [sec] above which a warning is given
+      real(ikind), parameter :: dtsedwarn = 3.0_ikind !Sediment time step [sec] above which a warning is given
+      character(len=200) :: warnmsg
 
       fac_UW = ADVCOEF   !Explicit Solver Parameter: upwind extrapolation
       fac_DW = 1.0_ikind
@@ -94,8 +98,28 @@
         !to use time steps which are multiples of each other
         !Round dtsed to lowest multiple of dt   
         dtsed = floor(dtsed/dt)*dt           !Alex, Oct. 9, 2008
-        dtmorph = floor(dtmorph/dtsed)*dtsed !Alex, Oct. 9, 2008  
+        dtmorph = floor(dtmorph/dtsed)*dtsed !Alex, Oct. 9, 2008
       endif !sedtrans
+
+      !The explicit hydrodynamic time step is not limited by the model. It is limited by the
+      !Courant number (see Courant_Number_Max in the diagnostic file, *_diag.h5), and steps above
+      !about 3 sec are rarely stable.
+      if(dt > dtwarn)then
+        write(warnmsg,'(A,F0.2,A)') 'The explicit hydrodynamic time step is ',dt,' sec'
+        call diag_print_warning(trim(warnmsg),&
+          '  Hydrodynamic time steps above about 3 sec are rarely stable with the explicit scheme.',&
+          '  Check HYDRO_TIMESTEP and the Courant numbers (Courant_Number_Max in the *_diag.h5 file).')
+      endif
+
+      !The explicit sediment transport step is not limited by the model. Long steps overshoot in
+      !shallow cells and give very high concentrations, so ask the user to check the value.
+      !Note: the NET scheme does not go through the sedtransEXP block above.
+      if((sedtrans .or. sedtransEXP) .and. dtsed > dtsedwarn)then
+        write(warnmsg,'(A,F0.1,A)') 'The explicit sediment transport time step is ',dtsed,' sec'
+        call diag_print_warning(trim(warnmsg),&
+          '  Sediment time steps above about 3 sec may result in high concentrations.',&
+          '  Check the sediment transport calculation interval (SED_TRAN_CALC_INTERVAL) and the results.')
+      endif
       
       return
       end subroutine

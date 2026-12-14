@@ -8,7 +8,7 @@
       use bnd_def,  only: nhstr, nthstr, nmhstr, nmhvstr, h_str, th_str, mh_str, mhv_str
       use prec_def, only: ikind
       use geo_def,  only: zb
-      use met_def,  only: windconst,windvar      
+      use met_def,  only: windconst,windvar,windsta      
       
       implicit none
       integer i,j,inc,k,iwse
@@ -159,9 +159,10 @@
       endif  !H_multi
 
       !updates of MV (i.e. HUV) bc's are done in q and u extrapolations
-      if(WABC .or. windvar .or. windconst) then   !update etas to include wabc
+      if(WABC .or. windvar .or. windconst .or. windsta) then   !update etas to include wabc
         if(nHstr .gt. 0) then
           do i = 1,nHstr  !for each cell string
+            if(.not.H_str(i)%wseadjust) cycle   !WSE_ADJUSTMENT is off
             do j=1,H_str(i)%NCells    !for each cell in string
               eta(H_str(i)%Cells(j))  = eta(H_str(i)%Cells(j))  + SWABC(i)%eta(j)
               etan(H_str(i)%Cells(j)) = etan(H_str(i)%Cells(j)) + SWABC(i)%eta(j)
@@ -172,6 +173,7 @@
         if(nTHstr .gt. 0) then     
           i=1
           do j=1,TH_str(i)%NCells    !for each cell in string
+            if(.not.TH_str(i)%wseadjust) exit   !WSE_ADJUSTMENT is off
             eta(TH_str(i)%Cells(j)) = eta(TH_str(i)%Cells(j)) + TWABC(i)%eta(j)
             etan(TH_str(i)%Cells(j)) = etan(TH_str(i)%Cells(j)) + TWABC(i)%eta(j)
           enddo

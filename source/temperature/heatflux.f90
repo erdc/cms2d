@@ -4,7 +4,7 @@
 !================================================================= 
        use size_def, only: ncells
        use geo_def, only: areap
-       use met_def, only: uwind,vwind,wndx,wndy,windvar
+       use met_def, only: uwind,vwind,wndx,wndy,windvar,windsta
        use flow_def, only: iwet,su,sp,rhow
        use heat_def
        use comvarbl, only: ctime
@@ -23,7 +23,7 @@
        vpair=6.108*exp(17.27*dewpt/(dewpt+273.3))    !VPair in mb and T in oC      
 
        do i=1,ncells
-         if(windvar) then
+         if(windvar .or. windsta) then
             velwind=sqrt(uwind(i)**2+vwind(i)**2)
          else
             velwind=sqrt(wndx*wndx+wndy*wndy)

@@ -150,7 +150,7 @@
       USE EXP_bndcond_def, only: wabc, swabc, twabc, mwabc
       use EXP_TELESCOPING, only: cellmap
       use cms_def, only: radpath,noptset
-      use met_def, only: windconst,windvar
+      use met_def, only: windconst,windvar,windsta
       use bnd_def, only: nhstr, nthstr, nmhstr, h_str, th_str, mh_str
       use geo_def, only: dx,dy
       
@@ -164,8 +164,8 @@
 !      write(*,*)'WABC = ',wabc
 !      write(*,*)'noptset = ',noptset
       
-      !the WABC also applies for wind stresses, both spatially constant and variable
-      if(WABC .or. windvar .or. windconst) then           
+      !the WABC also applies for wind stresses, spatially constant, variable and stations
+      if(WABC .or. windvar .or. windconst .or. windsta) then           
 
         if(nHstr .gt. 0) then    !initialize WABC
           ALLOCATE (SWABC(nHstr))
@@ -174,6 +174,8 @@
             ALLOCATE (SWABC(i)%Q(Ndim),SWABC(i)%ETA(Ndim),               &
               SWABC(i)%del(Ndim),SWABC(i)%SGN(Ndim),SWABC(i)%CELL(Ndim), &
               SWABC(i)%RAD(Ndim),SWABC(i)%WDTH(Ndim),SWABC(i)%QN(Ndim))
+            SWABC(i)%rad = 0     !stays 0 for cell pairs not set up below
+            SWABC(i)%eta = 0
 
             WRITE(STR,'(I0)')I
             SWABC(i)%name = 'SWABC_'//trim(STR)    
@@ -256,6 +258,8 @@
           ALLOCATE (TWABC(i)%Q(Ndim),TWABC(i)%ETA(Ndim),                &
             TWABC(i)%del(Ndim),TWABC(i)%SGN(Ndim),TWABC(i)%CELL(Ndim),  &
             TWABC(i)%RAD(Ndim),TWABC(i)%WDTH(Ndim),TWABC(i)%QN(Ndim))
+          TWABC(i)%rad = 0     !stays 0 for cell pairs not set up below
+          TWABC(i)%eta = 0
           WRITE(STR,'(I0)')I
           TWABC(i)%name = 'TWABC_'//trim(STR)
           do j=1,TH_Str(i)%ncells - 1

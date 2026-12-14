@@ -1086,7 +1086,7 @@ end function strip_cf_suffix
     use sal_def
     use heat_def
     use wave_flowgrid_def
-    use met_def, only: windconst,windvar,tauwindx,tauwindy,presvar,pressatm
+    use met_def, only: windconst,windvar,windsta,tauwindx,tauwindy,presvar,pressatm
     use cms_def
     implicit none
     integer :: i, ictec
@@ -1103,7 +1103,7 @@ end function strip_cf_suffix
     if(saltrans) write (ictec,*) ',"sal"'
     if(heattrans) write (ictec,*) ',"temperature"'
     if(noptset==3) write (ictec,*) ',"wavestrx","wavestry","waveh","wavet","waveob","waveangle","wavediss"'
-    if(windconst .or. windvar) write(ictec,*) ',"tauwindx","tauwindy"'
+    if((windconst .or. windvar .or. windsta) .and. allocated(tauwindx)) write(ictec,*) ',"tauwindx","tauwindy"'
     if(presvar) write(ictec,*) ',"pressatm"'
     write (ictec,*) 'zone f=block,'
     write (ictec,*) 'i =',ncellsD
@@ -1131,7 +1131,7 @@ end function strip_cf_suffix
       write (ictec,*) (Wang(i),i=1,ncellsD)
       write (ictec,*) (wavediss(i),i=1,ncellsD)
     endif
-    if(windconst .or. windvar) then
+    if((windconst .or. windvar .or. windsta) .and. allocated(tauwindx)) then
       write (ictec,*) (tauwindx(i),i=1,ncellsD)
       write (ictec,*) (tauwindy(i),i=1,ncellsD)
     endif
@@ -1156,7 +1156,7 @@ end function strip_cf_suffix
     use sal_def
     use heat_def
     use wave_flowgrid_def
-    use met_def, only: windconst,windvar,tauwindx,tauwindy,presvar,pressatm
+    use met_def, only: windconst,windvar,windsta,tauwindx,tauwindy,presvar,pressatm
     use cms_def
     use prec_def
     implicit none
@@ -1171,7 +1171,7 @@ end function strip_cf_suffix
     if(saltrans) write (ictec,*) ',"sal"'
     if(heattrans) write (ictec,*) ',"temperature"'
     if(noptset==3) write (ictec,*) ',"wavestrx","wavestry","waveh","wavet","waveob","wavangle","wavediss"'
-    if(windconst .or. windvar) write(ictec,*) ',"tauwindx","tauwindy"'
+    if((windconst .or. windvar .or. windsta) .and. allocated(tauwindx)) write(ictec,*) ',"tauwindx","tauwindy"'
     if(presvar) write(ictec,*) ',"pressatm"'
     write (ictec,*) 'zone t="',ctime/3600.0, '",    f=block,'
     write (ictec,*) 'i =',ncellsD
@@ -1199,7 +1199,7 @@ end function strip_cf_suffix
       write (ictec,*) (Wang(i),i=1,ncellsD)
       write (ictec,*) (wavediss(i),i=1,ncellsD)
     endif
-    if(windconst .or. windvar) then
+    if((windconst .or. windvar .or. windsta) .and. allocated(tauwindx)) then
       write (ictec,*) (tauwindx(i),i=1,ncellsD)
       write (ictec,*) (tauwindy(i),i=1,ncellsD)
     endif

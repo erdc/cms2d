@@ -69,6 +69,3 @@ external_libraries/SPCS83/x64/Release/
 external_libraries/UTM2GEO/x64/Release/
 
 *.log
-
-#Allow CMS executable from the Release link folder
-!Intel_vs2026/x64/Release/*.exe

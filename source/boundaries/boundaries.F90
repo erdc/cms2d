@@ -3969,7 +3969,7 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use fric_def, only: bbl_stream, z0, cbcfuwcap
        use fric_lib, only: fric_streaming_stress
        use geo_def, only: areap
-       use met_def, only: windconst, windvar, tauwx, tauwindx, iwndlagr, cdWndareap, wndx, uwind, presvar, pressatmdx
+       use met_def, only: windconst, windvar, windsta, tauwx, tauwindx, iwndlagr, cdWndareap, wndx, uwind, presvar, pressatmdx
        use prec_def, only: ikind
        !use q3d_def, only: q3d, q3d_to_flow, f3dxx, f3dxy, f3dyy
        use wave_flowgrid_def, only: wavestrx, worbrep, wper, wlen, wunitx
@@ -4000,11 +4000,17 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
 
        !Wind
        if (iwndlagr == 0) then !Eulerian
-          if (windconst) fx = fx + tauwx
-          if (windvar) fx = fx + tauwindx(i)
+          if (windconst) then
+             fx = fx + tauwx
+          elseif (windvar .or. windsta) then
+             fx = fx + tauwindx(i)
+          end if
        else !Lagrangian
-          if (windconst) fx = fx + cdWndareap(i)*(wndx - u(i) + us(i))/areap(i)
-          if (windvar) fx = fx + cdWndareap(i)*(uwind(i) - u(i) + us(i))/areap(i)
+          if (windconst) then
+             fx = fx + cdWndareap(i)*(wndx - u(i) + us(i))/areap(i)
+          elseif (windvar .or. windsta) then
+             fx = fx + cdWndareap(i)*(uwind(i) - u(i) + us(i))/areap(i)
+          end if
        end if
 
        !Atmospheric pressure gradients
@@ -4027,7 +4033,7 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
        use fric_def, only: bbl_stream, z0, cbcfuwcap
        use fric_lib, only: fric_streaming_stress
        use geo_def, only: areap
-       use met_def, only: windconst, windvar, tauwy, tauwindy, iwndlagr, cdWndareap, wndy, vwind, presvar, pressatmdy
+       use met_def, only: windconst, windvar, windsta, tauwy, tauwindy, iwndlagr, cdWndareap, wndy, vwind, presvar, pressatmdy
        use prec_def, only: ikind
        !use q3d_def, only: q3d, q3d_to_flow, f3dxx, f3dxy, f3dyy
        use wave_flowgrid_def, only: wavestry, worbrep, wper, wlen, wunity
@@ -4060,11 +4066,17 @@ call bnd_wse_adjust(NTHV_str(iwse)%ncells, NTHV_str(iwse)%cells, NTHV_str(iwse)%
 
        !Wind forcing
        if (iwndlagr == 0) then !Eulerian
-          if (windconst) fy = fy + tauwy
-          if (windvar) fy = fy + tauwindy(i)
+          if (windconst) then
+             fy = fy + tauwy
+          elseif (windvar .or. windsta) then
+             fy = fy + tauwindy(i)
+          end if
        else !Lagrangian
-          if (windconst) fy = fy + cdWndareap(i)*(wndy - v(i) + vs(i))/areap(i)
-          if (windvar) fy = fy + cdWndareap(i)*(vwind(i) - v(i) + vs(i))/areap(i)
+          if (windconst) then
+             fy = fy + cdWndareap(i)*(wndy - v(i) + vs(i))/areap(i)
+          elseif (windvar .or. windsta) then
+             fy = fy + cdWndareap(i)*(vwind(i) - v(i) + vs(i))/areap(i)
+          end if
        end if
 
        !Atmospheric pressure gradients
