@@ -23,7 +23,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       use cms_def,  only: noptset,nsteer,dtsteer,wavsimfile,wavepath
       use hot_def,  only: coldstart
       use comvarbl, only: ctime
-      use diag_lib, only: diag_print_message, diag_print_error
+      use diag_lib, only: diag_print_message, diag_print_error, diag_print_warning
       use diag_def, only: dgunit
       use wave_def                                                   !Wu, Nov. 2024  
       implicit none
@@ -58,6 +58,9 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       CHARACTER*180  SimFile   
       CHARACTER*80 :: cardname                                        !Mitch 10/18/2021
       logical :: foundfile, foundcard
+      logical :: kflip, foundadv                                        !Observation output sign was flipped, wv_advanced.std exists
+      integer :: iunadv, iosadv                                        !Unit and status for wv_advanced.std
+      character*180 :: advpath, advfile                                !Folder of the options file, and the name of wv_advanced.std
       logical :: is66open
 	  
 ! ... Output file variables
@@ -233,8 +236,10 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
       iview=0
       iroll=0
       instruc = 0
+      winp_limit = 0.0   !Wind input limit is off by default
       
 !Read parameters from OptsFile (.std)
+      kflip = .false.
       itxt=0
       read(11,'(a150)') text
       read(text,*) cardname, itxt      !This line should have the card 'CMS_WAVE_STD' followed by a 1 or 2.  If not, the original format will be read.
@@ -249,6 +254,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
             if(cardname(1:14)=='END_PARAMETERS') then
               if ((suppress_obs) .and. (kout .gt. 0)) then
                 kout = kout * (-1)     !added to suppress observation output  MEB  12/06/2021
+                kflip = .true.
               endif
               exit
             endif
@@ -374,6 +380,42 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
           iwet,ibf,iark,iarkr,akap,bf,ark,arkr,iwvbk,nonln,igrav,irunup,  &
           imud,iwnd,isolv,ixmdf,iproc,iview,iroll
       end select
+
+!Read the advanced options file (wv_advanced.std), if one is in the same folder as the options file.
+!It holds cards that are not in the SMS interface, so SMS does not overwrite it when the model is saved.
+!It is read after the options file, so a card given in both takes the value from this file.
+      call GetPath_inline(OptsFile,advpath)
+      advfile = trim(advpath)//'wv_advanced.std'
+      inquire(file=advfile,exist=foundadv)
+      if(foundadv) then
+        open(newunit=iunadv,file=advfile,status='old',action='read',iostat=iosadv)
+        if(iosadv.ne.0) then
+          call diag_print_warning('Could not open the advanced options file and it was not used: '//trim(advfile))
+          foundadv = .false.
+        endif
+      endif
+      if(foundadv) then
+        call diag_print_message('Reading advanced options file (cards here replace those in the options file): '//trim(advfile))
+        if(kflip) kout = -kout                       !Undo the observation output sign change made at the end of the options file
+        cardunit = iunadv
+        do
+          read(iunadv,*,iostat=ierr) cardname
+          if(ierr .ne. 0) exit
+          if(cardname(1:14)=='END_PARAMETERS') exit
+          if(cardname(1:1)=='!' .or. cardname(1:1)=='#') cycle
+          if(cardname(1:12)=='CMS_WAVE_STD') cycle      !Optional header line, the same as in the options file
+          call cmswave_cards(cardname,foundcard)
+          if(foundcard) then
+            call diag_print_message('  Advanced option: '//trim(cardname))
+          else
+            call diag_print_warning('Card in CMS-Wave advanced options file not recognized: '//trim(cardname))
+          endif
+        enddo
+        call diag_print_message(' ')
+        close(iunadv)
+        cardunit = 11
+        if ((suppress_obs) .and. (kout .gt. 0)) kout = kout * (-1)   !Suppress observation output, as at the end of the options file
+      endif
 
       iibreak=0
       inquire(file='std.dat',exist=getfile17)
@@ -3522,6 +3564,7 @@ Subroutine CMS_Wave_inline !(noptset,nsteer)     !Wu
 !---------------------------------------------------
 
       CALL SETIN_inline(IKAP)
+      call solver_warning_inline
 !--------------------------------
 !  output of calculated results
 !--------------------------------
@@ -3947,6 +3990,30 @@ contains
       return
       end subroutine xmdfout_inline
 #endif
+!********************************************************************************
+      subroutine solver_warning_inline
+! Writes a warning when the matrix solver did not converge in this wave case, then resets the counts
+!********************************************************************************
+      implicit none
+      character(len=200) :: m1,m2,m3
+
+      if(nsolve_fail.gt.0.and.nsolvewarn.lt.5) then
+        nsolvewarn=nsolvewarn+1
+        write(m1,'(a,i0,a,i0,a,i0,a)') 'CMS-Wave matrix solver did not converge for ',nsolve_fail,' of ',nsolve,    &
+                                       ' solves, in ',ncolfail,' grid columns.'
+        write(m2,'(a,i0,a,es9.2,a)') 'First at grid column ',icolfail1,'. Largest relative change in the last iteration was ',xmaxfail1,    &
+                                     '. Results for those frequencies and columns may be inaccurate.'
+        if(winp_limit.gt.0.) then
+          m3 = 'This can cause missing high-frequency energy or isolated spikes along a grid column. Check the results and the grid size.'
+        else
+          m3 = 'This can cause missing high-frequency energy or isolated spikes along a grid column. See the WV_WIND_INPUT_LIMIT card, or use a finer grid.'
+        endif
+        call diag_print_warning(trim(m1),trim(m2),trim(m3))
+        if(nsolvewarn.eq.5) call diag_print_message('Further CMS-Wave solver non-convergence warnings are not printed.')
+      endif
+      nsolve=0; nsolve_fail=0; ncolfail=0; icolfail1=0; ilastfail=0; xmaxfail1=0.0_ikind
+      return
+      end subroutine solver_warning_inline
       END SUBROUTINE CMS_Wave_inline 
 
 !------------------------------------------------
@@ -6050,7 +6117,7 @@ contains
                           TP,IBACK,IWIND,WSMAG,DTH,DXX,depmax0,HSG,      &
                           DVARX,DVARY,IJB,DEP,DBIG,CWK,CGK,SCP,SI,       &
                           AA,IA,B,DCM,IWVBK,d1,u,v, u1,v1, u10,v10,      &
-                          cosa,sina,bfric,amud,ix1,H13,T13,g,iview         !Dynamic allocation by Wu 2025-Jan
+                          cosa,sina,bfric,amud,ix1,H13,T13,g,iview,winp_limit   !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
       
       integer II,JB,JE,NMX,IFC,IKAP,JMESH,NN,M,N,jgrav,jm,JJ
@@ -6349,6 +6416,10 @@ contains
           end if
           if(ws.lt..01.and.iback.eq.0) deca=0.
 
+          !Optional limit (WV_WIND_INPUT_LIMIT): the wind input is subtracted from the diagonal of the matrix. When it is
+          !as large as the advection and damping terms, the diagonal reaches zero or goes negative and the solver does not
+          !converge or returns a very large value. The limit keeps a fraction of the diagonal.
+          if(winp_limit.gt.0.) winp=min(winp,winp_limit*(uuu2+max(cab,deca)+ccg+fric))
           if(imud.ge.0) then
             a1=uuu2+max(cab,deca)+ccg-winp+fric+om4/cwy1**2*aamud
 !     amud is the viscosity that has the unit of m*m/s
@@ -9468,7 +9539,8 @@ END SUBROUTINE SetPath_inline
       SUBROUTINE GSR_inline(II,JB,JE,NMX,MARK)
       use prec_def     
       USE GLOBAL_INLINE, ONLY: MPMX
-      use wave_def, only: MD,ws,DMESH,SCP,AA,IA,B,X,imd     !Dynamic allocation by Wu 2025-Jan
+      use wave_def, only: MD,ws,DMESH,SCP,AA,IA,B,X,imd,    &
+                          nsolve,nsolve_fail,ncolfail,icolfail1,ilastfail,xmaxfail1     !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
       
       integer II,JB,JE,NMX,MARK,MX
@@ -9502,6 +9574,7 @@ END SUBROUTINE SetPath_inline
       ENDDO
 
       IF(JUDG.EQ.0) GOTO 11
+      nsolve=nsolve+1
       XLIM=XXMAX/1000.0
       ICC=0
       XMAX=100.0
@@ -9557,6 +9630,14 @@ END SUBROUTINE SetPath_inline
       ENDDO
       IF(ICC.GE.LIM) THEN
         MARK=2
+        !The iteration limit was reached. The solution is not stored, so SCP keeps the incoming spectrum for this frequency and column.
+        nsolve_fail=nsolve_fail+1
+        if(ii.ne.ilastfail) then
+          ncolfail=ncolfail+1
+          ilastfail=ii
+        end if
+        if(nsolve_fail.eq.1) icolfail1=ii
+        xmaxfail1=max(xmaxfail1,xmax)
         GOTO 60
       END IF
 
@@ -9585,7 +9666,8 @@ END SUBROUTINE SetPath_inline
       SUBROUTINE ADI_inline(II,JB,JE,NMX,MARK)
       use prec_def     
       USE GLOBAL_INLINE, ONLY: MPD,JPMX
-      use wave_def, only: MD,DMESH,SCP,AA,IA,B,imd       !Dynamic allocation by Wu 2025-Jan
+      use wave_def, only: MD,DMESH,SCP,AA,IA,B,imd,      &
+                          nsolve,nsolve_fail,ncolfail,icolfail1,ilastfail,xmaxfail1     !Dynamic allocation by Wu 2025-Jan
       implicit none           !Added by Wu 2025_Jan
       
       integer II,JB,JE,NMX,MARK
@@ -9708,6 +9790,16 @@ END SUBROUTINE SetPath_inline
         ENDDO
         IF(XMAX.LT.DLTA) EXIT
       ENDDO
+      nsolve=nsolve+1
+      if(Iter.gt.LIM) then   !All iterations were used without convergence (counted for the warning only, the ADI results are used as before)
+        nsolve_fail=nsolve_fail+1
+        if(ii.ne.ilastfail) then
+          ncolfail=ncolfail+1
+          ilastfail=ii
+        end if
+        if(nsolve_fail.eq.1) icolfail1=ii
+        xmaxfail1=max(xmaxfail1,xmax)
+      end if
       IF(Iter.EQ.LIM) THEN
         MARK=2
         GOTO 60
@@ -9738,10 +9830,11 @@ END SUBROUTINE SetPath_inline
     use global_inline, only: gamma_bj78, suppress_obs
     use wave_def, only: akap,iprpp,nonln,igrav,isolv,ixmdf,iproc,imud,iwnd,    &
                         KOUT,IJSP,IRS,IBREAK,ICUR,IWET,IBND,ibf,iark,iarkr,    &
-                        bf,ark,arkr,IWVBK,iview,irunup,iroll,nest,inest,jnest    !Dynamic allocation by Wu, 2025-Jan
+                        bf,ark,arkr,IWVBK,iview,irunup,iroll,nest,inest,jnest,   &
+                        winp_limit,cardunit    !Dynamic allocation by Wu, 2025-Jan
     implicit none           !Added by Wu 2025_Jan
     
-    integer nn
+    integer nn,ios
     
     character(len=*),intent(inout) :: aCard
     logical,intent(out)            :: foundcard
@@ -9754,8 +9847,8 @@ END SUBROUTINE SetPath_inline
     
     select case (aCard)
     case('WV_PROPAGATION_TYPE') 
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'WIND_AND_SPECTRA') then        ! 0 - wave generation and spectra (use wind if provided)
         iprpp = 0
       elseif (aVal == 'SPECTRA_ONLY') then            ! 1 - propagation with spectra only (neglect wind input)
@@ -9768,8 +9861,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_PROPAGATION_TYPE')
       endif
     case('WV_PLANE_DEFINITION')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'HALF-PLANE') then
         iview = 0
       elseif (aVal == 'FULL-PLANE') then
@@ -9780,8 +9873,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_PLANE_DEFINITION')
       endif
     case('WV_MATRIX_SOLVER')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'GAUSS-SEIDEL') then
         isolv = 0
       elseif (aVal == 'ADI') then
@@ -9790,8 +9883,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_MATRIX_SOLVER')
       endif
     case('WV_CURRENT_TYPE')       
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if      (aVal == 'OFF') then                 !0 - no current
         icur = 0
       else if (aVal == 'MULTIPLE') then            !1 - multiple currents in seq. order
@@ -9802,8 +9895,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_CURRENT_TYPE')
       endif
     case('WV_BOUNDARY_NESTING')   
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if      (aVal == 'OFF') then                 !0 - no nesting
         ibnd = 0
       else if (aVal == 'AVERAGE_SPECTRA') then     !1 - average interp for 'n' points
@@ -9814,8 +9907,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_BOUNDARY_NESTING')
       endif
     case('WV_BOTTOM_FRICTION')    
-      backspace(11)
-      read(11,*) aCard, aVal                       
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal                       
       if     (aVal == 'OFF') then                        !0 - no bottom friction
         ibf = 0
       elseif (aVal == 'CONSTANT_DARCY_WEISBACH') then    !1 - constant Darcy-Weisbach coefficient (=bf)
@@ -9830,8 +9923,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_BOTTOM_FRICTION')
       endif
     case('WV_FWD_REFLECTION')     
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then      !0 - no forward reflection
         iark = 0                                   
       elseif (aVal == 'CONSTANT') then !1 - Use a constant coefficient with 'WV_FWD_REFLECTION_COEFF' card.
@@ -9842,8 +9935,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_FWD_REFLECTION')
       endif
     case('WV_BWD_REFLECTION')     
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then      !0 - no backward reflection
         iarkr = 0                                   
       elseif (aVal == 'CONSTANT') then !1 - Use a constant coefficient with 'WV_BWD_REFLECTION_COEFF' card.
@@ -9854,8 +9947,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_BWD_REFLECTION')
       endif
     case('WV_WETTING_DRYING')     
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'ON') then                       ! 0 - normal wetting/drying
         iwet = 0                                   
       elseif (aVal == 'OFF') then                      ! 1 - no wetting/drying
@@ -9866,32 +9959,34 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_WETTING_DRYING')
       endif
     case('WV_DIFFRACTION_INTENSITY')
-      backspace(11)
-      read(11,*) aCard, akap                       !limit 0.0 <= akap < 4.0
+      backspace(cardunit)
+      read(cardunit,*) aCard, akap                       !limit 0.0 <= akap < 4.0
     case('WV_NUM_THREADS')
-      backspace(11)
-      read(11,*) aCard, iproc
+      backspace(cardunit)
+      read(cardunit,*) aCard, iproc
     case('WV_NESTING_CELLS') 
-      backspace(11)
-      read(11,*) aCard, nest                       !0 - no nest cells
+      backspace(cardunit)
+      read(cardunit,*) aCard, nest                       !0 - no nest cells
       if(nest >= 1) then                           !n - list of nesting cells to read in  
+        if(allocated(inest)) deallocate(inest,jnest)   !A card repeated in wv_advanced.std replaces the list
         allocate( inest(nest), jnest(nest) )  !Dynamic allocation added by Wu (MBrown added to this routine 04/07/2025)
         inest = 0; jnest = 0   !Zero initialization after allocation
-        backspace(11)
-        read (11,*) aCard, nest, (inest(nn),jnest(nn),nn=1,nest)   !This reads card, total, and all values from one line
+        backspace(cardunit)
+        read (cardunit,*) aCard, nest, (inest(nn),jnest(nn),nn=1,nest)   !This reads card, total, and all values from one line
       end if
     case('WV_OBSERVATION_CELLS') 
-      backspace(11)
-      read(11,*) aCard, kout                       !0 - no obs output
+      backspace(cardunit)
+      read(cardunit,*) aCard, kout                       !0 - no obs output
       if(kout >= 1) then                           !n - output of spectra and parameters at 'n' selected cells
+        if(allocated(ijsp)) deallocate(ijsp)          !A card repeated in wv_advanced.std replaces the list
         allocate( ijsp(2,iabs(kout)) )        !Dynamic allocation added by Wu (MBrown added to this routine 04/07/2025)
         ijsp = 0   !Zero initialization after allocation
-        backspace(11)
-        read (11,*) aCard, kout, (ijsp(1,nn),ijsp(2,nn),nn=1,kout)   !This reads card, total, and all values from one line
+        backspace(cardunit)
+        read (cardunit,*) aCard, kout, (ijsp(1,nn),ijsp(2,nn),nn=1,kout)   !This reads card, total, and all values from one line
       end if
     case('WV_LIMIT_OBSERVATION_OUTPUT')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         suppress_obs = .false.
       elseif (aVal == 'ON') then
@@ -9900,17 +9995,17 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_LIMIT_OBSERVATION_OUTPUT')
       endif
     case('WV_BOTTOM_FRICTION_COEFF')
-      backspace(11)
-      read(11,*) aCard, bf
+      backspace(cardunit)
+      read(cardunit,*) aCard, bf
     case('WV_FWD_REFLECTION_COEFF')
-      backspace(11)
-      read(11,*) aCard, ark                        !limit 0.0 <= ark < 1.0
+      backspace(cardunit)
+      read(cardunit,*) aCard, ark                        !limit 0.0 <= ark < 1.0
     case('WV_BWD_REFLECTION_COEFF')
-      backspace(11)
-      read(11,*) aCard, arkr                       !limit 0.0 <= arkr < 1.0
+      backspace(cardunit)
+      read(cardunit,*) aCard, arkr                       !limit 0.0 <= arkr < 1.0
     case('WV_BREAKING_FORMULA')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'EXT_GODA') then             !0 - Extended Goda
         iwvbk = 0
       elseif (aVal == 'EXT_MICHE') then            !1 - Extended Miche
@@ -9931,16 +10026,16 @@ END SUBROUTINE SetPath_inline
       
     !Added to have user-specified Gamma for certain breaking formulae
     case('WV_SET_GAMMA_BJ78')
-      backspace(11)
-      read(11,*) aCard, gamma_bj78     !initial restriction: 0.4 <= gamma_bj78 <= 0.8
+      backspace(cardunit)
+      read(cardunit,*) aCard, gamma_bj78     !initial restriction: 0.4 <= gamma_bj78 <= 0.8
       if ((gamma_bj78 .lt. 0.4) .or. (gamma_bj78 .gt. 0.8)) then
         call diag_print_warning('WV_SET_GAMMA_BJ78 - Outside normal range of 0.4 <= [value] <= 0.8')
       else if ((gamma_bj78 .le. 0.0) .or. (gamma_bj78 .ge. 1.0)) then
         call diag_print_error  ('WV_SET_GAMMA_BJ78 - Invalid value')
       endif
     case('WV_ROLLER_EFFECT')                   !Changed from WV_ENABLE_ROLLER 0|1 to WV_ROLLER_EFFECT with 5 options   MEB  12/06/2021
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         iroll = 0
       elseif (aVal == '25_PERCENT') then
@@ -9955,8 +10050,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_ROLLER_EFFECT')
       endif
     case('WV_ENABLE_INFRAGRAVITY')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         igrav = 0
       elseif (aVal == 'ON') then
@@ -9965,8 +10060,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_ENABLE_INFRAGRAVITY')
       endif
     case('WV_ENABLE_MUDDY_BED')  
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         imud = 1
       elseif (aVal == 'ON') then
@@ -9975,8 +10070,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_ENABLE_MUDDY_BED')
       endif
     case('WV_ENABLE_NONLINEAR_WAVES')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         nonln = 0
       elseif (aVal == 'ON') then
@@ -9985,8 +10080,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_ENABLE_NONLINEAR_WAVES')
       endif
     case('WV_ENABLE_RUNUP')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         irunup = 0
       elseif (aVal == 'REL_TO_ABS_DATUM') then
@@ -9997,8 +10092,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_ENABLE_RUNUP')
       endif
     case('WV_ENABLE_WIND')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         iwnd = 1
       elseif (aVal == 'ON') then                       
@@ -10008,9 +10103,20 @@ END SUBROUTINE SetPath_inline
       else
         call diag_print_error ('Bad selection for WV_ENABLE_WIND')
       endif
+    case('WV_WIND_INPUT_LIMIT')                       !Limits the wind input so that it cannot overwhelm the stabilizing terms of the matrix
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal                          !OFF (default) or a fraction, 0.0 < value < 1.0 (for example 0.95)
+      if (trim(aVal) == 'OFF') then
+        winp_limit = 0.0
+      else
+        read(aVal,*,iostat=ios) winp_limit
+        if(ios /= 0 .or. winp_limit <= 0.0 .or. winp_limit >= 1.0) then
+          call diag_print_error ('Bad selection for WV_WIND_INPUT_LIMIT. Use OFF or a value greater than 0 and less than 1.')
+        endif
+      endif
     case('WV_BREAKING_OUTPUT')    
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         ibreak = 0
       elseif (aVal == 'BREAKING_INDICES') then
@@ -10021,8 +10127,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_BREAKING_OUTPUT')
       endif
     case('WV_RAD_STRESS_OUTPUT')   
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then                  !0 - no rad output 
         irs = 0
       elseif (aVal == 'RAD_STRESS_FILE') then      !1 - output wave radiation stresses only (*.rad)
@@ -10033,8 +10139,8 @@ END SUBROUTINE SetPath_inline
         call diag_print_error ('Bad selection for WV_RAD_STRESS_OUTPUT')
       endif
     case('WV_OUTPUT_XMDF')
-      backspace(11)
-      read(11,*) aCard, aVal
+      backspace(cardunit)
+      read(cardunit,*) aCard, aVal
       if     (aVal == 'OFF') then
         ixmdf = 0                                  !0 - ASCII OUTPUT ONLY
       elseif (aVal == 'ON') then       
@@ -10045,13 +10151,13 @@ END SUBROUTINE SetPath_inline
     case('HORIZONTAL_PROJECTION_BEGIN')            !These are only written for SMS use when loading cases back in from native files.  MEB  12/15/2021
       finished = .false.
       do while (.not. finished)
-        read(11,*) aCard
+        read(cardunit,*) aCard
         if (aCard .eq. 'HORIZONTAL_PROJECTION_END') finished = .true.
       enddo
     case('VERTICAL_PROJECTION_BEGIN')              !These are only written for SMS use when loading cases back in from native files.  MEB  12/15/2021
       finished = .false.
       do while (.not. finished)
-        read(11,*) aCard
+        read(cardunit,*) aCard
         if (aCard .eq. 'VERTICAL_PROJECTION_END') finished = .true.
       enddo
     case('WV_WIND_ONLY')                           !CMS doesn't use this, but SMS uses it to set the right options in the interface in 13.4+

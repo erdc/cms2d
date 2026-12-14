@@ -382,7 +382,7 @@
     if(sedbalance .and. calcmorph) call sed_balance   !do_sedbudget ==> sedbalance
       
     !=== Apply boundary condition to zb ====
-    call Zbndzb_exp
+    call bndzb   !TODO: check this, see the note in Zbndzb_exp
         
     return
     end subroutine sed_exp
@@ -832,6 +832,16 @@
 ! Applies sediment transport boundaries
 ! Blocks off dry regions which are not solved
 ! written by Alex Sanchez, USACE-CHL;  Weiming Wu, NCCHE
+! TODO: Check this routine. It is not called: sed_exp now calls bndzb, as the implicit
+! scheme does.
+! Issue: where the flow at a water level boundary cell is directed out of the grid (or is zero),
+! this sets the bed elevation zb of that cell to the zb of its neighbor inside the grid. It copies
+! the elevation, not the bed change, so the depth difference between the two cells shows up as bed
+! change at every sediment update, even before the morphology start time. A sloping offshore
+! boundary in a telescoping test case changed by up to +27 m at the first update.
+! If the bed at outflow boundaries should follow the cell inside, copy that cell's bed change
+! (zb - zb0) instead of its elevation.
+! Also, the tidal block below indexes TH_str with i instead of iwse.
 !***********************************************************************
     use EXP_Global_def,  only: ncn,nce,ncw,ncs,qx,qy
     use EXP_bndcond_def, only: QstringEXP

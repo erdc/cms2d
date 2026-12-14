@@ -148,6 +148,7 @@
       call solve(acoef,su,spu,rsu,u,2) !Solve for U
       if(iconv==0)then
         if(dtvar)then
+          call diag_print_message(' Solver diverged on the U-momentum equation. Reducing the time step.')
           call flow_recalculate
           call flow_imp
           return
@@ -163,8 +164,9 @@
         endif
       endif
       call solve(acoef,sv,spv,rsv,v,3) !Solve for V
-      if(iconv==0)then        
+      if(iconv==0)then
         if(dtvar)then
+          call diag_print_message(' Solver diverged on the V-momentum equation. Reducing the time step.')
           call flow_recalculate
           call flow_imp
           return
@@ -198,6 +200,7 @@
       call solve(acoef,su,sp,rsp,pp,1)
       if(iconv==0)then
         if(dtvar)then
+          call diag_print_message(' Solver diverged on the pressure-correction equation. Reducing the time step.')
           call flow_recalculate
           call flow_imp
           return
@@ -454,7 +457,7 @@
 !$OMP DO PRIVATE(i)  
         do i=1,ncells
           su(i)=su(i)+cdWndareap(i)*(uwind(i)+us(i)) !source
-          sv(i)=sv(i)+cdWndareap(i)*(vwind(i)+us(i)) !source
+          sv(i)=sv(i)+cdWndareap(i)*(vwind(i)+vs(i)) !source
           sp(i)=sp(i)-cdWndareap(i)          !sink, must be non-positive
         enddo
 !$OMP END DO      

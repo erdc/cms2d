@@ -55,6 +55,11 @@ module wave_def
     real(ikind)   :: x0,y0,azimuth,sinaz,cosaz
     real(ikind)   :: depmin,g,cflat
     real(ikind)   :: bf,ark,arkr                                     
+    integer       :: cardunit = 11                                   !File unit that cmswave_cards reads the card values from (the options file, or wv_advanced.std)
+    real(ikind)   :: winp_limit = 0.0_ikind                          !WV_WIND_INPUT_LIMIT, fraction of the stabilizing terms that the wind input may reach (0 = no limit)
+    integer       :: nsolve = 0, nsolve_fail = 0, ncolfail = 0       !Matrix solver counts for the non-convergence warning (solves, solves that did not converge, columns with a failure)
+    integer       :: icolfail1 = 0, ilastfail = 0, nsolvewarn = 0    !First and last column with a failure, and number of warnings written
+    real(ikind)   :: xmaxfail1 = 0.0_ikind                           !Largest relative change in the last iteration of the first solve that did not converge
     real(ikind)   :: hsmin,hs13n,azimnest                            
     character*180 :: OptsFile,  DepFile,  CurrFile,  EngInFile, WaveFile, ObsFile,   EngOutFile, NestFile
     character*180 :: BreakFile, RadsFile, StrucFile, SurgeFile, MudFile,  FricFile,  FrflFile, BrflFile

@@ -92,7 +92,7 @@
     close(unit=404)
 #endif
       
-    NMAX = (TMAX-Time)*3600/DT + 1
+    NMAX = nint((TMAX-Time)*3600/DT) + 1  !Rounded, so 0.1 sec steps do not lose one step to truncation
     !allocate(szparms(25,ncellsd))  
       
 #ifdef PROFILE
@@ -196,7 +196,9 @@
         v(id2) = v(id1)
         uv(id2) = uv(id1)
       enddo
-         
+
+      call explicit_courant_update() !Courant numbers (to the diagnostic file) and failure check
+
       if(obs_cell)   call write_obs_cell !Observation cells
       if(save_point) call write_save_point !Save point cells, Mitch 5/8/2012
                   

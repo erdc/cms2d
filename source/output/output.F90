@@ -1316,9 +1316,9 @@
     if(coldstart)then
       inquire(file=goutfile,exist=foundfile)
       if(foundfile)then
-        open(100,file=goutfile)
-        close(100,status='delete',iostat=ierr)    
-        if (ierr < 0) then 
+        open(100,file=goutfile,iostat=ierr)
+        if (ierr == 0) close(100,status='delete',iostat=ierr)
+        if (ierr /= 0) then   !iostat is positive on an error
           call diag_print_error('Could not delete output file- '//trim(goutfile))
         endif          
       endif
@@ -1326,9 +1326,9 @@
         if(outlist(i)%write_dat)then
           inquire(file=outlist(i)%afile,exist=foundfile)
           if(foundfile)then
-            open(100,file=outlist(i)%afile)
-            close(100,status='delete',iostat=ierr)
-            if (ierr < 0) then
+            open(100,file=outlist(i)%afile,iostat=ierr)
+            if (ierr == 0) close(100,status='delete',iostat=ierr)
+            if (ierr /= 0) then   !iostat is positive on an error
               call diag_print_error('Could not delete output file- '//trim(outlist(i)%afile))
             endif
           endif
@@ -1340,9 +1340,9 @@
     
     inquire(file=dgoutfile,exist=foundfile) 
     if(foundfile)then
-      open(100,file=dgoutfile)
-      close(100,status='delete',iostat=ierr)     
-      if (ierr < 0) then
+      open(100,file=dgoutfile,iostat=ierr)
+      if (ierr == 0) close(100,status='delete',iostat=ierr)
+      if (ierr /= 0) then   !iostat is positive on an error
         call diag_print_error('Could not delete output file- '//trim(dgoutfile))
       endif
     endif
@@ -1669,11 +1669,12 @@ implicit none
         call writescalh5(outlist(1)%afile,apath,'dppx',dppx,'m/s^2',timehrs,1)
         call writescalh5(outlist(1)%afile,apath,'dppy',dppy,'m/s^2',timehrs,1)    
       endif
-      if(write_volres)then  
+      if(write_volres)then
         call flow_volres(val)
         val = 100.0*val/(areap*h)
         call writescalh5(outlist(1)%afile,apath,'Vol_Per_Err',val,'',timehrs,0)
       endif
+      if(nfsch==1) call explicit_courant_write(.false.) !Explicit: Courant numbers to the diagnostic file (*_diag.h5)
 #ifdef DEV_MODE
       if(nfsch==1 .and. norder==2)then !for explicit scheme
         call writescalh5(outlist(1)%afile,apath,'dhx',dhx,'',timehrs,0)
@@ -2093,7 +2094,7 @@ implicit none
 ! written by Alex Sanchez, USACE-CHL
 !***********************************************************************
 #include "CMS_cpp.h"
-    use comvarbl, only: flowpath,casename,timehrs,reftime
+    use comvarbl, only: flowpath,casename,timehrs,reftime,nfsch
     use der_def, only: gow
     use der_lib, only: curvxy
     use diag_def, only: debug_mode
@@ -2154,8 +2155,8 @@ implicit none
     !WATER SURFACE ELEVATION GROUP
     if(check_time_list(1))then             
       call print_output_header(header)
-      eta(ncells+1:ncellsD)=p(ncells+1:ncellsD)*gravinv
-      call write_scal_dat_file(aname,'Water_Elevation','eta',eta)       
+      if(nfsch/=1) eta(ncells+1:ncellsD)=p(ncells+1:ncellsD)*gravinv !The explicit scheme has no p
+      call write_scal_dat_file(aname,'Water_Elevation','eta',eta)
       if(write_presres)then !Pressure Residuals
         call write_scal_dat_file(aname,'Pres_Norm_Res','rsp',rsp) 
       endif
@@ -2570,7 +2571,7 @@ implicit none
 #include "CMS_cpp.h"
 #ifdef XMDF_IO
     use size_def
-    use geo_def, only: zb
+    use geo_def, only: zb,areap
     use flow_def
     use comvarbl
     use met_def
@@ -2597,17 +2598,17 @@ implicit none
     call writescalh5(dgoutfile,apath,'Depth_Debug',val,'m',timehrs,1)
 
     val = iwet
-    call writescalh5(dgoutfile,apath,'Wet_Debug',val,'m',timehrs,1)
+    call writescalh5(dgoutfile,apath,'Wet_Debug',val,'none',timehrs,1)
     call writescalh5(dgoutfile,apath,'Total_Depth_Debug',h,'m',timehrs,1)
 
     eta=iwet*p*gravinv+(-999.0)*(1-iwet)
     call writescalh5(dgoutfile,apath,'Water_Elevation_Debug',eta,'m',timehrs,0)
     
     call writevech5 (dgoutfile,apath,'Current_Velocity_Debug',u,v,'m/s',timehrs,0)
-    call writescalh5(dgoutfile,apath,'dux_Debug',dux,'m/s',timehrs,0)
-    call writescalh5(dgoutfile,apath,'duy_Debug',duy,'m/s',timehrs,0)  
-    call writescalh5(dgoutfile,apath,'dvx_Debug',dvx,'m/s',timehrs,0)  
-    call writescalh5(dgoutfile,apath,'dvy_Debug',dvy,'m/s',timehrs,0)  
+    call writescalh5(dgoutfile,apath,'dux_Debug',dux,'1/s',timehrs,0)
+    call writescalh5(dgoutfile,apath,'duy_Debug',duy,'1/s',timehrs,0)  
+    call writescalh5(dgoutfile,apath,'dvx_Debug',dvx,'1/s',timehrs,0)  
+    call writescalh5(dgoutfile,apath,'dvy_Debug',dvy,'1/s',timehrs,0)  
     call writescalh5(dgoutfile,apath,'Current_Magnitude_Debug',uv,'m/s',timehrs,0)   
     call writescalh5(dgoutfile,apath,'Eddy_Viscosity_Debug',vis,'m^2/s',timehrs,0)
     call writescalh5(dgoutfile,apath,'Pressure_Debug',p,'m^2/s^2',timehrs,1)
@@ -2629,11 +2630,11 @@ implicit none
       if(isedmodel/=3)then      
         call writescalh5(dgoutfile,apath,'Capacity_Debug',Ctstar,'kg/m^3',timehrs,0)        
       endif  
-      call writevech5(dgoutfile,apath,'Total_Sediment_Transport_Debug',qtx,qty,'m^2/s',timehrs,0)      
+      call writevech5(dgoutfile,apath,'Total_Sediment_Transport_Debug',qtx,qty,'kg/m/s',timehrs,0)      
       call writescalh5(dgoutfile,apath,'alphat_Debug',alphat,'',timehrs,0) 
       if(iadapttot>=5)then
-        call writescalh5(dgoutfile,apath,'vLsus_Debug',vLsus,'',timehrs,0) 
-        call writescalh5(dgoutfile,apath,'vLtot_Debug',vLtot,'',timehrs,0) 
+        call writescalh5(dgoutfile,apath,'vLsus_Debug',vLsus,'m',timehrs,0) 
+        call writescalh5(dgoutfile,apath,'vLtot_Debug',vLtot,'m',timehrs,0) 
       endif
 !      val=0.0
 !      do ks=1,nsed
@@ -2653,7 +2654,7 @@ implicit none
           val=1000.0*val !Convert from m to mm
           call writescalh5(dgoutfile,apath,'D16',val,'mm',timehrs,1)     
           call sedpercentile(84,val)  
-          v=1000.0*val !Convert from m to mm
+          val=1000.0*val !Convert from m to mm
           call writescalh5(dgoutfile,apath,'D84',val,'mm',timehrs,1)               
         else
           call sedpercentile(35,val)
@@ -2668,27 +2669,41 @@ implicit none
     
     !Waves  
     if(cmswave)then
-      call writescalh5(dgoutfile,apath,'Wave_Height_Debug',Whgt,'m/s',timehrs,0)   
+      call writescalh5(dgoutfile,apath,'Wave_Height_Debug',Whgt,'m',timehrs,0)   
       call writescalh5(dgoutfile,apath,'Wave_Period_Debug',Wper,'s',timehrs,0) 
       do i=1,ncells
         vecx(i) = Whgt(i)*Wunitx(i)
         vecy(i) = Whgt(i)*Wunity(i)
       enddo
       call writevech5(dgoutfile,apath,'Wave_Height_Vec',vecx,vecy,'m',timehrs,0)
-      call writevech5(dgoutfile,apath,'Wave_Rad_Stress_Debug',wavestrx,wavestry,'none',timehrs,0)   
+      call writevech5(dgoutfile,apath,'Wave_Rad_Stress_Debug',wavestrx,wavestry,'m^2/s^2',timehrs,0)   
       do i=1,ncellsD
         val(i)=sqrt(wavestrx(i)*wavestrx(i)+wavestry(i)*wavestry(i))
       enddo
-      call writescalh5(dgoutfile,apath,'Wave_Rad_Str_Mag_Debug',val,'none',timehrs,0)         
+      call writescalh5(dgoutfile,apath,'Wave_Rad_Str_Mag_Debug',val,'m^2/s^2',timehrs,0)         
     endif      
 
-    !Wind
-    if(windconst)then
-      vecx=tauwx; vecy=tauwy; 
-      call writevech5(dgoutfile,apath,'Wind_Stress_Debug',vecx,vecy,'none',timehrs,0)  
-    elseif(windvar)then
-      call writevech5(dgoutfile,apath,'Wind_Stress_Debug',tauwindx,tauwindy,'none',timehrs,0)      
-    endif        
+    !Wind (the stress applied in the momentum equations)
+    if(windconst .or. windvar .or. windsta)then
+      if(iwndlagr==1)then !Lagrangian reference frame, the stress depends on the current velocity
+        if(windconst)then
+          do i=1,ncells
+            vecx(i) = cdWndareap(i)/areap(i)*(wndx-u(i)+us(i))
+            vecy(i) = cdWndareap(i)/areap(i)*(wndy-v(i)+vs(i))
+          enddo
+        else
+          do i=1,ncells
+            vecx(i) = cdWndareap(i)/areap(i)*(uwind(i)-u(i)+us(i))
+            vecy(i) = cdWndareap(i)/areap(i)*(vwind(i)-v(i)+vs(i))
+          enddo
+        endif
+      elseif(windconst)then
+        vecx = tauwx; vecy = tauwy
+      else  !Spatially variable fields and meteorological stations
+        vecx = tauwindx; vecy = tauwindy
+      endif
+      call writevech5(dgoutfile,apath,'Wind_Stress_Debug',vecx,vecy,'m^2/s^2',timehrs,0)
+    endif
     
 #endif
 

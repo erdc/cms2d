@@ -1043,7 +1043,7 @@ d1: do ii=1,4
     use size_def, only: ncells
     use geo_def, only: areap
     use met_def, only: wndx,wndy,uwind,vwind,cdWndareap,&
-        windconst,windvar,rhorat
+        windconst,windvar,windsta,rhorat
     use met_lib, only: wind_drag_hsu
     use flow_def, only: u,v,us,vs
     use comvarbl, only: ramp
@@ -1062,7 +1062,7 @@ d1: do ii=1,4
         cdWndareap(i) = ramp*Cd*rhorat*wndspd*areap(i)  !Note ramp function
       enddo
 !$OMP END PARALLEL DO 
-    elseif(windvar)then
+    elseif(windvar .or. windsta)then
 !$OMP PARALLEL DO PRIVATE(i,wndspd,Cd,wndLagrx,wndLagry)  
       do i=1,ncells        
         wndLagrx = uwind(i)-u(i)+us(i)

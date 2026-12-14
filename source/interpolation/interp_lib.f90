@@ -353,6 +353,24 @@ contains
 !  Begin cell-to-face interpolations
 !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<    
 
+!**********************************************************************
+    subroutine interp_progress(i,n,ipct)
+! Writes the percent complete each time another 20% of the points is
+! reached. The caller writes the final 100%.
+!**********************************************************************
+    implicit none
+    
+    integer, intent(in) :: i,n      !Current point and number of points
+    integer, intent(inout) :: ipct  !Next percent to report
+    
+    do while(ipct<100 .and. 100.0*real(i)>=real(ipct)*real(n))
+      write(*,'(A,F6.2)') '    Percent complete: ',real(ipct)
+      ipct = ipct + 20
+    enddo
+    
+    return
+    end subroutine interp_progress
+
 !**********************************************************************    
     subroutine interp_coef_tel2cart(nc,nD,mf,x0tel,y0tel,azthtel,&
                    xtel,ytel,dxtel,dytel,c2cf,idf,ncf, &            
@@ -401,6 +419,7 @@ contains
     real(ikind) :: xijtel(ni,nj),yijtel(ni,nj)    
     real(ikind), parameter :: toldist = 0.01 !m
     logical :: iscart(nD)    
+    integer :: ipct
     
     costel = cos(azthtel*deg2rad)
     sintel = sin(azthtel*deg2rad)
@@ -456,12 +475,11 @@ contains
     intp=0
     cntp=0.0
     
+    ipct = 20 !Next percent complete to report
 di: do i=1,ni
 dj:   do j=1,nj
         ij = j + (i-1)*nj
-        if(mod(ij,10000)==0)then  !was 50000, updating to 10000 to be consistent on fl2wv and wv2fl.
-          write(*,'(A,F6.2)') '    Percent complete: ',float(ij)*100/float(ni*nj)
-        endif
+        call interp_progress(ij,ni*nj,ipct)
         
         !Falls on the same point
         !distmin = 1.0e20 !Initialize
@@ -823,6 +841,7 @@ dj:   do j=1,nj
     real(ikind) :: fx,cfx,fy,cfy,distmin,distx,disty
     real(ikind) :: xflwav(nD),yflwav(nD)
     real(ikind),parameter :: toldist = 0.001 ![m]
+    integer :: ipct
     
     costel = cos(azthtel*deg2rad)
     sintel = sin(azthtel*deg2rad)
@@ -841,10 +860,9 @@ dj:   do j=1,nj
     intp=0
     cntp=0.0    
             
+    ipct = 20 !Next percent complete to report
 d1: do ii=1,nc
-      if(mod(ii,10000)==0)then
-        write(*,'(A,F6.2)') '    Percent complete: ',float(ii)*100/float(nc)
-      endif
+      call interp_progress(ii,nc,ipct)
       
       !Search or overlapping points
       do i=1,ni
@@ -1144,6 +1162,7 @@ d1: do ii=1,nc
     real(ikind) :: fx,cfx,fy,cfy,distmin,distx,disty
     real(ikind) :: xptscart(npts),yptscart(npts) !Scatter points relative to Cartesian grid
     real(ikind),parameter :: toldist = 0.001 ![m]
+    integer :: ipct
     
     coscart = cos(azthcart*deg2rad)
     sincart = sin(azthcart*deg2rad)
@@ -1164,10 +1183,9 @@ d1: do ii=1,nc
     intp = 0
     cntp = 0.0    
             
+    ipct = 20 !Next percent complete to report
 d1: do ii=1,nintp
-      if(mod(ii,2000)==0)then
-        write(*,'(A,F6.2)') '    Percent complete: ',float(ii)*100/float(nintp)
-      endif
+      call interp_progress(ii,nintp,ipct)
       
       !Search or overlapping points
       do i=1,ni
@@ -1249,6 +1267,7 @@ d1: do ii=1,nintp
         cntp(2:4,ii) = 0.0
     enddo d1 !ii  
     
+    write(*,'(A,F6.2)') '    Percent complete: ',100.0
     return
     end subroutine interp_coef_cart2pts                   
     
